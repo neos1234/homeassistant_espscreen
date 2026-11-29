@@ -41,7 +41,7 @@ class WebsiteClient {
     else if (current_url_[0] == '/') current_url_ = std::string(base_) + current_url_;
     if (!detail::same_origin(base_, current_url_)) { error_ = "Недопустимая ссылка фильма"; return false; }
     HttpRequest req; req.url = current_url_; req.cookie = cookies_.header();
-    req.referer = base_ + "/"; req.user_agent = user_agent_; req.accept = "text/html,application/xhtml+xml";
+    req.referer = std::string(base_) + "/"; req.user_agent = user_agent_; req.accept = "text/html,application/xhtml+xml";
     const bool started = transport_.begin(req); wipe(req.cookie);
     if (!started) { error_ = "Не удалось открыть карточку"; return false; }
     state_ = State::WARMING; error_.clear(); return true;
@@ -91,11 +91,11 @@ class WebsiteClient {
     username_ = std::move(username);
     password_ = std::move(password);
     HttpRequest req;
-    req.url = base_ + "/";
+    req.url = std::string(base_) + "/";
     current_url_ = req.url;
     req.accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
     req.user_agent = user_agent_;
-    req.referer = base_ + "/";
+    req.referer = std::string(base_) + "/";
     if (!transport_.begin(req)) { wipe_credentials(); fail("Не удалось начать соединение с Filmix"); return false; }
     state_ = State::PRIMING;
     return true;
@@ -108,12 +108,12 @@ class WebsiteClient {
     redirects_ = 0;
     results_.clear();
     HttpRequest req;
-    req.url = base_ + "/";
+    req.url = std::string(base_) + "/";
     current_url_ = req.url;
     req.method = "POST";
     req.body = "do=search&simple=1&subaction=search&story=" + form_encode(query);
     req.cookie = cookies_.header();
-    req.referer = base_ + "/";
+    req.referer = std::string(base_) + "/";
     req.origin = base_;
     req.user_agent = user_agent_;
     req.accept = "text/html,application/xhtml+xml";
@@ -131,10 +131,10 @@ class WebsiteClient {
     results_.clear();
     redirects_ = 0;
     HttpRequest req;
-    req.url = base_ + (series ? "/seria/" : "/film/");
+    req.url = std::string(base_) + (series ? "/seria/" : "/film/");
     current_url_ = req.url;
     req.cookie = cookies_.header();
-    req.referer = base_ + "/";
+    req.referer = std::string(base_) + "/";
     req.user_agent = user_agent_;
     req.accept = "text/html,application/xhtml+xml";
     const bool started = transport_.begin(req);
@@ -159,7 +159,7 @@ class WebsiteClient {
       HttpRequest follow;
       follow.url = location;
       if (state_ != State::MANIFEST) follow.cookie = cookies_.header();
-      follow.referer = state_ == State::MANIFEST ? "" : base_ + "/";
+      follow.referer = state_ == State::MANIFEST ? "" : std::string(base_) + "/";
       follow.user_agent = user_agent_;
       follow.accept = "text/html,application/xhtml+xml";
       current_url_ = location;
@@ -170,7 +170,7 @@ class WebsiteClient {
     }
     if (state_ == State::PRIMING) {
       HttpRequest req;
-      req.url = base_ + "/engine/ajax/user_auth.php";
+      req.url = std::string(base_) + "/engine/ajax/user_auth.php";
       current_url_ = req.url;
       req.method = "POST";
       req.body = "login_name=";
@@ -179,7 +179,7 @@ class WebsiteClient {
     form_encode_into(req.body, password_);
     req.body += "&login_not_save=1&login=submit";
       req.cookie = cookies_.header();
-      req.referer = base_ + "/";
+      req.referer = std::string(base_) + "/";
       req.origin = base_;
       req.user_agent = user_agent_;
       req.accept = "application/json, text/plain, */*";
