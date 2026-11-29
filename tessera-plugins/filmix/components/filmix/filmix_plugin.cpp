@@ -15,7 +15,7 @@ class FilmixCard final : public tessera::Card {
     parent_ = c.parent; width_ = c.width; height_ = c.height;
     title_ = ui::label(parent_, Font::TITLE, theme::INK);
     lv_obj_set_pos(title_, 0, 0); lv_obj_set_width(title_, width_);
-    ui::set_text(title_, "Filmix");
+    ui::set_text(title_, plugin_->text("filmix.title"));
     status_ = ui::text(parent_, Font::BODY, theme::MUTED);
     lv_obj_set_pos(status_, 0, ui::px(34)); lv_obj_set_size(status_, width_, ui::px(42));
     list_ = lv_obj_create(parent_);
@@ -49,8 +49,8 @@ class FilmixCard final : public tessera::Card {
     result_count_ = count;
     if (state == filmix::WebsiteClient::State::ERROR && login_) lv_obj_clear_state(login_, LV_STATE_DISABLED);
     const std::string message = !plugin_->client().error().empty() ? plugin_->client().error() :
-        (plugin_->client().busy() ? "Связываемся с Filmix…" :
-         plugin_->client().authorized() ? "Выберите фильм или введите запрос" : "Введите данные аккаунта");
+        (plugin_->client().busy() ? plugin_->text("filmix.connecting") :
+         plugin_->client().authorized() ? plugin_->text("filmix.catalog_hint") : plugin_->text("filmix.login_hint"));
     ui::set_text(status_, message);
   }
   bool on_back() override {
@@ -123,7 +123,7 @@ class FilmixCard final : public tessera::Card {
     auto *self = d->card;
     self->selected_player_ = self->plugin_->players()[d->index];
     const bool sent = self->plugin_->play(self->selected_player_, self->plugin_->client().stream_url());
-    ui::set_text(self->status_, sent ? "Команда отправлена проигрывателю" : "Не удалось запустить воспроизведение");
+    ui::set_text(self->status_, sent ? plugin_->text("filmix.command_sent") : plugin_->text("filmix.play_failed"));
     self->show_receivers();
   }
   static void pause_event(lv_event_t *e) {
@@ -158,24 +158,24 @@ class FilmixCard final : public tessera::Card {
     clear_list(); selected_player_.clear();
     username_ = lv_textarea_create(list_);
     lv_obj_set_width(username_, lv_pct(100)); lv_obj_set_height(username_, ui::px(48));
-    lv_textarea_set_one_line(username_, true); lv_textarea_set_placeholder_text(username_, "Логин Filmix");
+    lv_textarea_set_one_line(username_, true); lv_textarea_set_placeholder_text(username_, plugin_->text("filmix.username"));
     lv_obj_add_event_cb(username_, focus_event, LV_EVENT_FOCUSED, this);
     password_ = lv_textarea_create(list_);
     lv_obj_set_width(password_, lv_pct(100)); lv_obj_set_height(password_, ui::px(48));
     lv_textarea_set_one_line(password_, true); lv_textarea_set_password_mode(password_, true);
-    lv_textarea_set_placeholder_text(password_, "Пароль Filmix");
+    lv_textarea_set_placeholder_text(password_, plugin_->text("filmix.password"));
     lv_obj_add_event_cb(password_, focus_event, LV_EVENT_FOCUSED, this);
-    login_ = plain_button("Войти", login_event);
+    login_ = plain_button(plugin_->text("filmix.sign_in"), login_event);
   }
   void show_catalog() {
     clear_list(); selected_player_.clear();
     query_ = lv_textarea_create(list_);
     lv_obj_set_width(query_, lv_pct(100)); lv_obj_set_height(query_, ui::px(48));
-    lv_textarea_set_one_line(query_, true); lv_textarea_set_placeholder_text(query_, "Название фильма или сериала");
+    lv_textarea_set_one_line(query_, true); lv_textarea_set_placeholder_text(query_, plugin_->text("filmix.query"));
     lv_obj_add_event_cb(query_, focus_event, LV_EVENT_FOCUSED, this);
-    plain_button("Найти", search_event);
-    plain_button("Фильмы", browse_films_event);
-    plain_button("Сериалы", browse_series_event);
+    plain_button(plugin_->text("filmix.search"), search_event);
+    plain_button(plugin_->text("filmix.films"), browse_films_event);
+    plain_button(plugin_->text("filmix.series"), browse_series_event);
     for (size_t i = 0; i < plugin_->client().results().size(); ++i)
       button(plugin_->client().results()[i].title.c_str(), item_event, i);
   }
@@ -201,14 +201,14 @@ class FilmixCard final : public tessera::Card {
     clear_list();
     if (plugin_->players().empty()) {
       auto *note = ui::text(list_, Font::BODY, theme::MUTED);
-      lv_obj_set_width(note, width_); ui::set_text(note, "Home Assistant не вернул media_player сущности");
+      lv_obj_set_width(note, width_); ui::set_text(note, plugin_->text("filmix.no_players"));
       return;
     }
     for (size_t i = 0; i < plugin_->players().size(); ++i)
       button(plugin_->players()[i].c_str(), player_event, i);
     if (!selected_player_.empty()) {
-      plain_button("Пауза / продолжить", pause_event);
-      plain_button("Остановить", stop_event);
+      plain_button(plugin_->text("filmix.pause"), pause_event);
+      plain_button(plugin_->text("filmix.stop"), stop_event);
     }
   }
   FilmixPlugin *plugin_;
