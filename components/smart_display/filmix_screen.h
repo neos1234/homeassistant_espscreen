@@ -334,7 +334,7 @@ inline void tick(uint32_t) {
     render_detail();
   } else if (after == filmix::WebsiteClient::State::PLAYABLE && before == filmix::WebsiteClient::State::MANIFEST) {
     render_playable();
-  } else if (after == filmix::WebsiteClient::State::ERROR && status) {
+  } else if (!client.error().empty() && status) {
     lv_label_set_text(status, client.error().c_str());
   }
   last_state = after;
