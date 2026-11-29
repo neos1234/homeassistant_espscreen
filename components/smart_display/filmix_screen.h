@@ -16,7 +16,7 @@ inline bool search_pending = false;
 inline filmix::WebsiteClient::State last_state = filmix::WebsiteClient::State::LOGGED_OUT;
 inline size_t last_result_count = 0;
 
-inline lv_obj_t *label(lv_obj_t *parent, const char *value, int x, int y, int width, int height, int size = 20) {
+inline lv_obj_t *label(lv_obj_t *parent, const char *value, int x, int y, int width, int height) {
   auto *o = lv_label_create(parent);
   lv_label_set_text(o, value);
   lv_obj_set_pos(o, x, y);
@@ -97,7 +97,7 @@ inline void logout_clicked(lv_event_t *) {
 inline void render_login() {
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
-  label(root, "Filmix", 20, 18, w - 40, 42, 28);
+  label(root, "Filmix", 20, 18, w - 40, 42);
   label(root, "Вход в аккаунт", 20, 62, w - 40, 28);
   username = lv_textarea_create(root);
   lv_obj_set_pos(username, 20, 112);
@@ -113,7 +113,7 @@ inline void render_login() {
   lv_textarea_set_placeholder_text(password, "Пароль Filmix");
   lv_obj_add_event_cb(password, show_keyboard, LV_EVENT_FOCUSED, nullptr);
   button(root, "Войти", 20, 242, w - 40, 54, login_clicked);
-  status = label(root, "Пароль используется только для входа и не сохраняется", 20, 310, w - 40, 60, 14);
+  status = label(root, "Пароль используется только для входа и не сохраняется", 20, 310, w - 40, 60);
   keyboard = lv_keyboard_create(root);
   lv_obj_set_size(keyboard, w, 270);
   lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
@@ -124,7 +124,7 @@ inline void render_catalog() {
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
-  label(root, "Каталог Filmix", 16, 12, w - 32, 38, 24);
+  label(root, "Каталог Filmix", 16, 12, w - 32, 38);
   query = lv_textarea_create(root);
   lv_obj_set_pos(query, 16, 58);
   lv_obj_set_size(query, w - 112, 50);
@@ -133,7 +133,7 @@ inline void render_catalog() {
   lv_obj_add_event_cb(query, show_keyboard, LV_EVENT_FOCUSED, nullptr);
   button(root, "Найти", w - 88, 58, 72, 50, search_clicked);
   button(root, "Выйти", w - 92, 116, 76, 40, logout_clicked);
-  status = label(root, "Введите название для поиска", 16, 118, w - 120, 40, 14);
+  status = label(root, "Введите название для поиска", 16, 118, w - 120, 40);
   results = lv_obj_create(root);
   lv_obj_set_pos(results, 12, 164);
   lv_obj_set_size(results, w - 24, h - 176);
