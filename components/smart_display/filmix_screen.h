@@ -14,6 +14,8 @@ inline const lv_font_t *font = nullptr;
 inline lv_obj_t *root = nullptr, *username = nullptr, *password = nullptr, *query = nullptr;
 inline lv_obj_t *keyboard = nullptr, *status = nullptr, *results = nullptr;
 inline bool search_pending = false;
+inline bool opening_item = false;
+inline bool viewing_detail = false;
 inline bool keyboard_russian = true;
 inline lv_obj_t *language_button = nullptr;
 inline const char *RU_KEYMAP[] = {
@@ -85,6 +87,7 @@ inline void show_keyboard(lv_event_t *event) {
   if (is_query && language_button) lv_obj_move_foreground(language_button);
 }
 inline void clear_page() {
+  opening_item = false; viewing_detail = false;
   if (root) { lv_obj_delete(root); root = nullptr; }
   username = password = query = keyboard = status = results = language_button = nullptr;
 }
@@ -143,14 +146,15 @@ inline void search_clicked(lv_event_t *) {
 }
 inline void update_results();
 inline void close_clicked(lv_event_t *) {
-  if (client.state() == filmix::WebsiteClient::State::DETAIL || client.state() == filmix::WebsiteClient::State::PLAYABLE || client.state() == filmix::WebsiteClient::State::MANIFEST) {
+  if (viewing_detail) {
+    viewing_detail = false; client.return_to_catalog();
     render_catalog(); update_results();
   } else clear_page();
 }
-inline void back_to_detail(lv_event_t *) { render_detail(); }
+inline void back_to_detail(lv_event_t *) { client.return_to_detail(); viewing_detail = true; render_detail(); }
 inline void logout_clicked(lv_event_t *) {
   client.logout();
-  search_pending = false;
+  search_pending = false; opening_item = false; viewing_detail = false;
   render_login();
 }
 inline void render_login() {
@@ -231,7 +235,7 @@ inline void render_playable();
 inline void open_result_clicked(lv_event_t *event) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (index >= client.results().size()) return;
-  if (client.open_item(client.results()[index]) && status) lv_label_set_text(status, "Загружаем карточку и озвучки…");
+  if (client.open_item(client.results()[index])) { opening_item = true; if (status) lv_label_set_text(status, "Загружаем карточку и озвучки…"); }
 }
 inline void translation_clicked(lv_event_t *event) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
@@ -264,6 +268,7 @@ inline lv_obj_t *action_row(lv_obj_t *parent, const std::string &caption, size_t
   return row;
 }
 inline void render_detail() {
+  opening_item = false; viewing_detail = true;
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
@@ -278,6 +283,7 @@ inline void render_detail() {
   for (size_t i = 0; i < translations.size(); ++i) action_row(list, translations[i].name, i, translation_clicked);
 }
 inline void render_playable() {
+  viewing_detail = true;
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
@@ -331,9 +337,9 @@ inline void tick(uint32_t) {
   } else if (after == filmix::WebsiteClient::State::READY && before == filmix::WebsiteClient::State::SEARCHING) {
     search_pending = false;
     update_results();
-  } else if (after == filmix::WebsiteClient::State::DETAIL && before == filmix::WebsiteClient::State::PLAYER_DATA) {
+  } else if (opening_item && after == filmix::WebsiteClient::State::DETAIL && before == filmix::WebsiteClient::State::PLAYER_DATA) {
     render_detail();
-  } else if (after == filmix::WebsiteClient::State::PLAYABLE && before == filmix::WebsiteClient::State::MANIFEST) {
+  } else if (viewing_detail && after == filmix::WebsiteClient::State::PLAYABLE && before == filmix::WebsiteClient::State::MANIFEST) {
     render_playable();
   } else if (!client.error().empty() && status) {
     lv_label_set_text(status, client.error().c_str());
@@ -342,6 +348,7 @@ inline void tick(uint32_t) {
 }
 inline void open() {
   if (client.authorized()) {
+    opening_item = false; viewing_detail = false; client.return_to_catalog();
     render_catalog();
     if (client.results().empty() && !client.busy()) { client.browse(false); if (status) lv_label_set_text(status, "Загружаем фильмы…"); }
     else if (!client.results().empty()) update_results();
