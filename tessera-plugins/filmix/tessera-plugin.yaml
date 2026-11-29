@@ -7,6 +7,7 @@ attributes: [cloud]
 privacy: https://github.com/neos1234/homeassistant_espscreen/blob/feature/panel-native-filmix/tessera-plugins/filmix/README.md#privacy
 maintainer: neos1234
 license: MIT
+stage: beta
 permissions:
   network: [filmix.gg, filmix.my]
   ha_commands: [get_states]
