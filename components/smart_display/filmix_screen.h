@@ -14,7 +14,7 @@ inline lv_obj_t *root = nullptr, *username = nullptr, *password = nullptr, *quer
 inline lv_obj_t *keyboard = nullptr, *status = nullptr, *results = nullptr;
 inline bool search_pending = false;\ninline bool keyboard_russian = true;
 inline lv_obj_t *language_button = nullptr;
-inline const char *const RU_KEYMAP[] = {
+inline const char *RU_KEYMAP[] = {
   "й","ц","у","к","е","н","г","ш","щ","з","х","ъ",LV_SYMBOL_BACKSPACE,"\n",
   "ф","ы","в","а","п","р","о","л","д","ж","э",LV_SYMBOL_NEW_LINE,"\n",
   "я","ч","с","м","и","т","ь","б","ю",",",".","?","\n",
@@ -66,7 +66,7 @@ inline void show_keyboard(lv_event_t *event) {
   auto *target = lv_event_get_target(event);
   lv_keyboard_set_textarea(keyboard, target == password ? password : target == username ? username : query);
   lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_move_foreground(keyboard);
+  lv_obj_move_foreground(keyboard);\n  if (is_query && language_button) lv_obj_move_foreground(language_button);
 }
 inline void clear_page() {
   if (root) { lv_obj_delete(root); root = nullptr; }
@@ -93,7 +93,7 @@ inline void login_clicked(lv_event_t *) {
   std::string user = lv_textarea_get_text(username);
   std::string pass = lv_textarea_get_text(password);
   hide_keyboard();
-  if (!client.login(std::move(user), std::move(pass))) {
+  const bool started = client.login(std::move(user), std::move(pass));\n  lv_textarea_set_text(password, "");\n  if (!started) {
     if (status) lv_label_set_text(status, "Не удалось начать вход");
     return;
   }
