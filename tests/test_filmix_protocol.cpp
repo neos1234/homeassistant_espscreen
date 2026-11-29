@@ -17,6 +17,11 @@ int main() {
   assert(links.size()==3 && links[0].height==480 && links[1].height==1080 && links[2].height==2160);
   assert(parse_quality_links("[1080p]javascript:alert(1)").empty());
   assert(parse_quality_links("[720p]https://bad host/a").empty());
+  assert(detail::same_origin("https://filmix.gg/watch/1", "https://filmix.gg/api/player"));
+  assert(detail::same_origin("https://filmix.gg/watch/1", "https://FILMIX.GG:443/api/player"));
+  assert(!detail::same_origin("https://filmix.gg/watch/1", "http://filmix.gg/api/player"));
+  assert(!detail::same_origin("https://filmix.gg/watch/1", "https://cdn.example/video"));
+  assert(!detail::same_origin("https://filmix.gg/watch/1", "javascript:alert(1)"));
   std::string encoded="#2"+b64("https://cdn.example/movie.mp4");
   for(const char *g:detail::GARBAGE) encoded += g;
   std::string decoded,error;
