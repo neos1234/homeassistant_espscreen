@@ -56,7 +56,7 @@ class WebsiteClient {
       if (entry.qualities.empty()) { error_ = "В ссылке нет доступных качеств"; return false; }
       playlist_.push_back(std::move(entry)); state_ = State::PLAYABLE; error_.clear(); return true;
     }
-    if (!manifest_url_allowed(decoded)) { error_ = "Filmix вернул недопустимый адрес плейлиста"; return false; }
+    if (!manifest_url_allowed(decoded)) { error_ = "Получен недопустимый адрес плейлиста"; return false; }
     HttpRequest req; req.url = decoded; req.user_agent = user_agent_; req.accept = "*/*";
     current_url_ = decoded; redirects_ = 0;
     if (!transport_.begin(req)) { error_ = "Не удалось загрузить плейлист"; return false; }
@@ -211,7 +211,7 @@ class WebsiteClient {
       state_ = State::PLAYER_DATA; return;
     }
     if (state_ == State.PLAYER_DATA) {
-      if (response.status != 200 || !parse_player_data(response.body, player_info_)) { fail("Filmix не вернул данные плеера"); return; }
+      if (response.status != 200 || !parse_player_data(response.body, player_info_)) { fail("Сайт не вернул данные плеера"); return; }
       if (player_info_.locked) { fail("Просмотр этого материала заблокирован"); return; }
       if (player_info_.translations.empty()) { fail("Нет доступных озвучек"); return; }
       state_ = State::DETAIL; error_.clear(); return;
