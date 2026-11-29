@@ -128,7 +128,7 @@ inline lv_obj_t *category_button(lv_obj_t *parent, const char *caption, int x, i
   lv_obj_set_pos(b, x, y); lv_obj_set_size(b, width, 42);
   lv_obj_set_style_bg_color(b, theme::color(theme::ACCENT), 0);
   lv_obj_add_event_cb(b, browse_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(series ? 1 : 0)));
-  auto *t = lv_label_create(b); lv_label_set_text(t, caption); lv_obj_center(t); return b;
+  auto *t = lv_label_create(b); if (font) lv_obj_set_style_text_font(t, font, 0); lv_label_set_text(t, caption); lv_obj_center(t); return b;
 }
 inline void search_clicked(lv_event_t *) {
   if (!query) return;
