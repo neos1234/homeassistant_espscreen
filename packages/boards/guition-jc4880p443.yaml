@@ -99,3 +99,12 @@ touchscreen:
     i2c_id: touch_bus
     display: my_display
     update_interval: 20ms
+
+# Filmix website requests run on the panel itself. Keep TLS certificate verification enabled.
+http_request:
+  id: filmix_http
+  timeout: 15s
+  verify_ssl: true
+  follow_redirects: true
+  redirect_limit: 5
+  max_concurrent_requests: 1
