@@ -268,7 +268,7 @@ inline void render_detail() {
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
   button(root, "‹ Каталог", 12, 10, 112, 42, close_clicked);
   label(root, client.selected_item().title.c_str(), 16, 62, w - 32, 54);
-  status = label(root, "Выберите озвучку", 16, 120, w - 32, 34);
+  status = label(root, client.error().empty() ? "Выберите озвучку" : client.error().c_str(), 16, 120, w - 32, 34);
   auto *list = lv_obj_create(root); lv_obj_set_pos(list, 12, 160); lv_obj_set_size(list, w - 24, h - 172);
   lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0); lv_obj_set_style_border_width(list, 0, 0);
   lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN); lv_obj_set_style_pad_row(list, 8, 0);
@@ -282,7 +282,7 @@ inline void render_playable() {
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
   button(root, "‹ Озвучки", 12, 10, 112, 42, back_to_detail);
   label(root, client.selected_item().title.c_str(), 16, 58, w - 32, 48);
-  status = label(root, client.stream_url().empty() ? "Выберите серию и качество" : client.stream_url().c_str(), 16, 108, w - 32, 78);
+  status = label(root, !client.error().empty() ? client.error().c_str() : (client.stream_url().empty() ? "Выберите серию и качество" : client.stream_url().c_str()), 16, 108, w - 32, 78);
   auto *list = lv_obj_create(root); lv_obj_set_pos(list, 12, 192); lv_obj_set_size(list, w - 24, h - 204);
   lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0); lv_obj_set_style_border_width(list, 0, 0);
   lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN); lv_obj_set_style_pad_row(list, 6, 0);
@@ -309,7 +309,7 @@ inline void update_results() {
   }
   last_result_count = items.size();
   if (status) {
-    if (items.empty()) lv_label_set_text(status, "Ничего не найдено");
+    if (!client.error().empty()) lv_label_set_text(status, client.error().c_str());\n    else if (items.empty()) lv_label_set_text(status, "Ничего не найдено");
     else {
       std::string msg = "Найдено: " + std::to_string(items.size());
       lv_label_set_text(status, msg.c_str());
