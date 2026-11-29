@@ -219,7 +219,7 @@ class WebsiteClient {
       if (!started) { fail("Не удалось запросить озвучки"); return; }
       state_ = State::PLAYER_DATA; return;
     }
-    if (state_ == State.PLAYER_DATA) {
+    if (state_ == State::PLAYER_DATA) {
       if (response.status != 200 || !parse_player_data(response.body, player_info_)) { fail("Сайт не вернул данные плеера"); return; }
       if (player_info_.locked) { fail("Просмотр этого материала заблокирован"); return; }
       if (player_info_.translations.empty()) { fail("Нет доступных озвучек"); return; }
