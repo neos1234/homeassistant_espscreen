@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -20,12 +21,56 @@ struct SearchItem {
 
 class WebsiteClient {
  public:
-  enum class State { LOGGED_OUT, PRIMING, AUTHENTICATING, READY, SEARCHING, ERROR };
+  enum class State { LOGGED_OUT, PRIMING, AUTHENTICATING, READY, SEARCHING, WARMING, PLAYER_DATA, DETAIL, MANIFEST, PLAYABLE, ERROR };
   State state() const { return state_; }
   bool busy() const { return transport_.busy(); }
-  bool authorized() const { return state_ == State::READY || state_ == State::SEARCHING; }
+  bool authorized() const { return state_ == State::READY || state_ == State::SEARCHING || state_ == State::WARMING || state_ == State::PLAYER_DATA || state_ == State::DETAIL || state_ == State::MANIFEST || state_ == State::PLAYABLE; }
   const std::string &error() const { return error_; }
   const std::vector<SearchItem> &results() const { return results_; }
+  const SearchItem &selected_item() const { return selected_item_; }
+  const PlayerInfo &player_info() const { return player_info_; }
+  const std::vector<PlaylistEntry> &playlist() const { return playlist_; }
+  size_t selected_entry() const { return selected_entry_; }
+  const std::string &stream_url() const { return stream_url_; }
+  bool open_item(const SearchItem &item) {
+    if (!authorized() || busy() || item.id <= 0) return false;
+    selected_item_ = item; player_info_ = PlayerInfo{}; playlist_.clear(); stream_url_.clear();
+    selected_entry_ = 0; redirects_ = 0;
+    current_url_ = item.url;
+    if (current_url_.empty()) current_url_ = std::string(base_) + "/play/" + std::to_string(item.id);
+    else if (current_url_[0] == '/') current_url_ = std::string(base_) + current_url_;
+    if (!detail::same_origin(base_, current_url_)) { error_ = "Недопустимая ссылка фильма"; return false; }
+    HttpRequest req; req.url = current_url_; req.cookie = cookies_.header();
+    req.referer = base_ + "/"; req.user_agent = user_agent_; req.accept = "text/html,application/xhtml+xml";
+    const bool started = transport_.begin(req); wipe(req.cookie);
+    if (!started) { error_ = "Не удалось открыть карточку"; return false; }
+    state_ = State::WARMING; error_.clear(); return true;
+  }
+  bool select_translation(size_t index) {
+    if (state_ != State::DETAIL || busy() || index >= player_info_.translations.size()) return false;
+    std::string decoded, why;
+    if (!decode_hash2(player_info_.translations[index].encoded, decoded, why)) { error_ = why; state_ = State::DETAIL; return false; }
+    playlist_.clear(); stream_url_.clear(); selected_entry_ = 0;
+    if (!decoded.empty() && decoded[0] == '[') {
+      PlaylistEntry entry; entry.title = selected_item_.title; entry.qualities = parse_quality_links(decoded);
+      if (entry.qualities.empty()) { error_ = "В ссылке нет доступных качеств"; return false; }
+      playlist_.push_back(std::move(entry)); state_ = State::PLAYABLE; error_.clear(); return true;
+    }
+    if (!manifest_url_allowed(decoded)) { error_ = "Filmix вернул недопустимый адрес плейлиста"; return false; }
+    HttpRequest req; req.url = decoded; req.user_agent = user_agent_; req.accept = "*/*";
+    current_url_ = decoded; redirects_ = 0;
+    if (!transport_.begin(req)) { error_ = "Не удалось загрузить плейлист"; return false; }
+    state_ = State::MANIFEST; error_.clear(); return true;
+  }
+  bool select_entry(size_t index) {
+    if (state_ != State::PLAYABLE || index >= playlist_.size()) return false;
+    selected_entry_ = index; stream_url_.clear(); return true;
+  }
+  bool select_quality(size_t index) {
+    if (state_ != State::PLAYABLE || selected_entry_ >= playlist_.size() ||
+        index >= playlist_[selected_entry_].qualities.size()) return false;
+    stream_url_ = playlist_[selected_entry_].qualities[index].url; return true;
+  }
 
   // Credentials are accepted only for the duration of this call/worker; no NVS or logs.
   bool login(std::string username, std::string password) {
@@ -92,18 +137,19 @@ class WebsiteClient {
     if (!transport_.take(response)) return;
     if (!response.error.empty()) { wipe_credentials(); fail(response.error); return; }
     store_cookies(response);
-    if (response.status >= 300 && response.status < 400 && (state_ == State::PRIMING || state_ == State::SEARCHING)) {
+    if (response.status >= 300 && response.status < 400 && (state_ == State::PRIMING || state_ == State::SEARCHING || state_ == State::WARMING || state_ == State::MANIFEST)) {
       std::string location;
       for (const auto &header : response.headers) if (header.first == "location") { location = header.second; break; }
       if (location.empty() || ++redirects_ > 3) { fail("Слишком много перенаправлений"); return; }
       if (location[0] == '/') location = std::string(base_) + location;
-      if (!detail::same_origin(base_, location)) { fail("Отклонено перенаправление на другой сайт"); return; }
+      if (!detail::same_origin(current_url_, location)) { fail("Отклонено перенаправление на другой сайт"); return; }
       HttpRequest follow;
       follow.url = location;
       follow.cookie = cookies_.header();
-      follow.referer = base_ + "/";
+      follow.referer = state_ == State::MANIFEST ? "" : base_ + "/";
       follow.user_agent = user_agent_;
       follow.accept = "text/html,application/xhtml+xml";
+      current_url_ = location;
       const bool started = transport_.begin(follow);
       wipe(follow.cookie);
       if (!started) { fail("Не удалось продолжить запрос Filmix"); return; }
@@ -152,7 +198,7 @@ class WebsiteClient {
     }
   }
 
-  void logout() { clear_session(); state_ = State::LOGGED_OUT; error_.clear(); results_.clear(); }
+  void logout() { clear_session(); state_ = State::LOGGED_OUT; error_.clear(); results_.clear(); playlist_.clear(); player_info_ = PlayerInfo{}; stream_url_.clear(); }
 
  private:
   static constexpr const char *base_ = "https://filmix.gg";
@@ -163,7 +209,23 @@ class WebsiteClient {
   State state_ = State::LOGGED_OUT;
   std::string username_, password_, error_, search_query_;
   std::vector<SearchItem> results_;
+  SearchItem selected_item_;
+  PlayerInfo player_info_;
+  std::vector<PlaylistEntry> playlist_;
+  size_t selected_entry_ = 0;
+  std::string current_url_, page_url_, stream_url_;
   unsigned redirects_ = 0;
+
+  static bool manifest_url_allowed(const std::string &url) {
+    if (url.rfind("https://", 0) != 0 || !detail::http_url(url)) return false;
+    const auto host_start = url.find("://") + 3;
+    const auto host_end = url.find_first_of("/:?#", host_start);
+    std::string host = url.substr(host_start, host_end == std::string::npos ? std::string::npos : host_end - host_start);
+    std::transform(host.begin(), host.end(), host.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
+    return host == "filmix.gg" || host == "filmix.my" ||
+           (host.size() > 10 && host.compare(host.size() - 10, 10, ".filmix.my") == 0) ||
+           (host.size() > 10 && host.compare(host.size() - 10, 10, ".filmix.gg") == 0);
+  }
 
   static void wipe(std::string &v) {
     if (!v.empty()) { volatile char *p = &v[0]; for (size_t i=0;i<v.size();++i) p[i]=0; }
@@ -173,7 +235,7 @@ class WebsiteClient {
   void clear_session() { cookies_.clear(); wipe_credentials(); }
   void fail(const std::string &why) { error_ = why; state_ = State::ERROR; }
   void store_cookies(HttpResponse &r) {
-    for (auto &h : r.headers) if (h.first == "set-cookie") { cookies_.store_set_cookie(h.second); wipe(h.second); }
+    for (auto &h : r.headers) if (h.first == "set-cookie") { if (detail::same_origin(base_, current_url_)) cookies_.store_set_cookie(h.second); wipe(h.second); }
   }
   static std::string strip_tags(const std::string &s) {
     std::string out; bool tag=false;
