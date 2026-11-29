@@ -81,6 +81,10 @@ substitutions:
     filmix_row.kind = settings_screen::Kind::action;
     filmix_row.own = &filmix_settings_row;
     settings_screen::board_rows.push_back(filmix_row);
+    screen_hooks::tick().push_back(filmix_screen::tick);
+    screen_hooks::away().push_back(filmix_screen::away);
+    screen_hooks::keeps_settings_closed().push_back(filmix_screen::keeps_settings_closed);
+    screen_hooks::cards_closed().push_back([] { if (filmix_screen::root) filmix_screen::clear_page(); });
 
 # ============================================================
 # No need to edit below this line.
