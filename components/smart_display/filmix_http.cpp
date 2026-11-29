@@ -19,7 +19,7 @@
 
 namespace filmix {
 namespace {
-constexpr size_t MAX_BODY = 64 * 1024;
+constexpr size_t MAX_BODY = 256 * 1024;
 constexpr size_t MAX_REQUEST_BODY = 16 * 1024;
 constexpr size_t MAX_REQUEST_URL = 2048;
 constexpr size_t MAX_REQUEST_COOKIE = 2048;
