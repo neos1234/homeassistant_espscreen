@@ -16,3 +16,6 @@ The firmware's `smart_display` component provides the panel-local HTTPS transpor
 ## Current development status
 
 This is an initial native-plugin integration. The website protocol and client are still subject to live-site verification, and player compatibility must be checked on the actual receiver devices. A successful firmware build is not proof of successful Filmix login or playback.
+## Privacy
+
+Filmix receives the account credentials only for its sign-in request and receives the panel's requests for catalogue and playback data. The password is not stored by the plugin; session cookies and the selected stream URL remain in panel RAM. Home Assistant is queried only for the current `media_player` entity states and receives the selected stream URL when playback is started. No Filmix credentials or session cookies are sent to Home Assistant.
