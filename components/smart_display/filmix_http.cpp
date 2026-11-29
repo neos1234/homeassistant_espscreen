@@ -32,6 +32,13 @@ struct EventContext {
   size_t header_bytes = 0;
   bool overflow = false;
 };
+void erase_secret(std::string &value) {
+  if (!value.empty()) {
+    volatile char *bytes = &value[0];
+    for (size_t i = 0; i < value.size(); ++i) bytes[i] = 0;
+  }
+  value.clear();
+}
 }  // namespace
 
 bool HttpTransport::begin(const HttpRequest &request) {
@@ -161,8 +168,15 @@ void HttpTransport::run() {
       esp_http_client_cleanup(client);
     }
   }
+  // The POST body may contain a password; erase the worker's copies before releasing the result.
+  erase_secret(request.body);
+  erase_secret(request.cookie);
+  erase_secret(request.referer);
   {
     std::lock_guard<std::mutex> guard(transport_mutex);
+    erase_secret(request_.body);
+    erase_secret(request_.cookie);
+    erase_secret(request_.referer);
     response_ = std::move(result);
     ready_ = true;
     busy_ = false;
