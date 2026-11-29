@@ -319,7 +319,7 @@ class WebsiteClient {
         size_t next=html.find("href=", close);
         while(next!=std::string::npos && next < close + 4096) {
           size_t q=next+5; if(q>=html.size()) break;
-          const char quote=html[q++]; if(quote!='\\'' && quote!='\"') { next=html.find("href=",q); continue; }
+          const char quote=html[q++]; if(quote!='\'' && quote!='\"') { next=html.find("href=",q); continue; }
           size_t qend=html.find(quote,q); if(qend==std::string::npos) break;
           const std::string candidate=html.substr(q,qend-q);
           size_t candidate_end=html.find('>',qend); if(candidate_end==std::string::npos) break;
