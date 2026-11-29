@@ -83,6 +83,7 @@ class WebsiteClient {
     password_ = std::move(password);
     HttpRequest req;
     req.url = base_ + "/";
+    current_url_ = req.url;
     req.accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
     req.user_agent = user_agent_;
     req.referer = base_ + "/";
@@ -98,6 +99,7 @@ class WebsiteClient {
     results_.clear();
     HttpRequest req;
     req.url = base_ + "/";
+    current_url_ = req.url;
     req.method = "POST";
     req.body = "do=search&subaction=search&story=" + form_encode(query);
     req.cookie = cookies_.header();
@@ -120,6 +122,7 @@ class WebsiteClient {
     redirects_ = 0;
     HttpRequest req;
     req.url = base_ + (series ? "/seria/" : "/film/");
+    current_url_ = req.url;
     req.cookie = cookies_.header();
     req.referer = base_ + "/";
     req.user_agent = user_agent_;
@@ -145,7 +148,7 @@ class WebsiteClient {
       if (!detail::same_origin(current_url_, location)) { fail("Отклонено перенаправление на другой сайт"); return; }
       HttpRequest follow;
       follow.url = location;
-      follow.cookie = cookies_.header();
+      if (state_ != State::MANIFEST) follow.cookie = cookies_.header();
       follow.referer = state_ == State::MANIFEST ? "" : base_ + "/";
       follow.user_agent = user_agent_;
       follow.accept = "text/html,application/xhtml+xml";
@@ -158,6 +161,7 @@ class WebsiteClient {
     if (state_ == State::PRIMING) {
       HttpRequest req;
       req.url = base_ + "/engine/ajax/user_auth.php";
+      current_url_ = req.url;
       req.method = "POST";
       req.body = "login_name=";
     form_encode_into(req.body, username_);
@@ -232,7 +236,7 @@ class WebsiteClient {
     v.clear();
   }
   void wipe_credentials() { wipe(username_); wipe(password_); }
-  void clear_session() { cookies_.clear(); wipe_credentials(); }
+  void clear_session() { cookies_.clear(); wipe_credentials(); current_url_.clear(); page_url_.clear(); }
   void fail(const std::string &why) { error_ = why; state_ = State::ERROR; }
   void store_cookies(HttpResponse &r) {
     for (auto &h : r.headers) if (h.first == "set-cookie") { if (detail::same_origin(base_, current_url_)) cookies_.store_set_cookie(h.second); wipe(h.second); }
