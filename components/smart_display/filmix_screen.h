@@ -64,7 +64,18 @@ inline void hide_keyboard() {
 inline void show_keyboard(lv_event_t *event) {
   if (!keyboard) return;
   auto *target = lv_event_get_target(event);
+  const bool is_query = target == query;
+  keyboard_russian = is_query;
+  lv_keyboard_set_mode(keyboard, is_query ? LV_KEYBOARD_MODE_USER_1 : LV_KEYBOARD_MODE_TEXT_LOWER);
   lv_keyboard_set_textarea(keyboard, target == password ? password : target == username ? username : query);
+  if (language_button) {
+    if (is_query) {
+      lv_label_set_text(lv_obj_get_child(language_button, 0), "EN");
+      lv_obj_remove_flag(language_button, LV_OBJ_FLAG_HIDDEN);
+    } else {
+      lv_obj_add_flag(language_button, LV_OBJ_FLAG_HIDDEN);
+    }
+  }
   lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
   lv_obj_move_foreground(keyboard);
   if (is_query && language_button) lv_obj_move_foreground(language_button);
