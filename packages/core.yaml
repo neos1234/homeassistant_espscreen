@@ -139,6 +139,8 @@ esphome:
       # The band of a heat/cool range in the thermostat card (firmware 0.25.0) is LVGL's scale; the YAML names none.
       - -DLV_USE_SCALE=1
       - -DLV_USE_KEYBOARD=1
+      # LVGL's keyboard is a button matrix; enabling it alone leaves its control type undefined.
+      - -DLV_USE_BUTTONMATRIX=1
       - -DGRID_COLS=${GRID_COLS}
       - -DGRID_ROWS=${GRID_ROWS}
       # The cells of a page when this screen stands up (firmware 0.2.92+). A board states both grids and the
