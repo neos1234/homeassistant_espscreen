@@ -46,6 +46,15 @@ class WebsiteClient {
     if (!started) { error_ = "Не удалось открыть карточку"; return false; }
     state_ = State::WARMING; error_.clear(); return true;
   }
+  void return_to_detail() {
+    if (session_ready_) state_ = State::DETAIL;
+    playlist_.clear(); stream_url_.clear(); selected_entry_ = 0; error_.clear();
+  }
+  void return_to_catalog() {
+    if (session_ready_) state_ = State::READY;
+    player_info_ = PlayerInfo{}; playlist_.clear(); selected_item_ = SearchItem{};
+    stream_url_.clear(); selected_entry_ = 0; error_.clear();
+  }
   bool select_translation(size_t index) {
     if (state_ != State::DETAIL || busy() || index >= player_info_.translations.size()) return false;
     std::string decoded, why;
