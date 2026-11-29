@@ -85,7 +85,9 @@ class WebsiteClient {
       req.content_type = "application/x-www-form-urlencoded";
       wipe_credentials();
       // The form body now owns the password and is erased by HttpTransport after completion.
-      if (!transport_.begin(req)) { fail("Не удалось отправить форму входа"); return; }
+      const bool started = transport_.begin(req);
+      wipe(req.body);
+      if (!started) { fail("Не удалось отправить форму входа"); return; }
       state_ = State::AUTHENTICATING;
       return;
     }
@@ -152,9 +154,8 @@ class WebsiteClient {
       const bool film=url.find("/film/")!=std::string::npos, series=url.find("/seria/")!=std::string::npos;
       if(!film && !series) continue;
       const size_t slash=url.find_last_of('/');
-      const size_t dash=url.find('-',slash==std::string::npos?0:slash+1);
-      if(dash==std::string::npos) continue;
-      SearchItem item; item.id=number_after(url,dash+1); item.series=series; item.url=url;
+      if(slash==std::string::npos) continue;
+      SearchItem item; item.id=number_after(url,slash+1); item.series=series; item.url=url;
       if(item.id==0) continue;
       size_t tag_end=html.find('>',end); if(tag_end==std::string::npos) continue;
       size_t close=html.find("</a",tag_end); if(close==std::string::npos) continue;
