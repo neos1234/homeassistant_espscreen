@@ -4,6 +4,9 @@
 #include "esphome/core/log.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cstring>
+#include "filmix_protocol.h"
 #include <mutex>
 
 #include "esp_http_client.h"
@@ -28,7 +31,7 @@ struct EventContext {
 }  // namespace
 
 bool HttpTransport::begin(const HttpRequest &request) {
-  if (request.url.empty() || (request.method != "GET" && request.method != "POST")) return false;
+  if (request.url.rfind("https://", 0) != 0 || request.url.find_first_of("\\r\\n") != std::string::npos ||\n      (request.method != "GET" && request.method != "POST")) return false;\n  // Never attach a session cookie to a different origin; callers must supply the page/API Referer.\n  if (!request.cookie.empty() && (request.referer.empty() || !detail::same_origin(request.referer, request.url))) return false;\n  if (request.cookie.find_first_of("\\r\\n") != std::string::npos ||\n      request.referer.find_first_of("\\r\\n") != std::string::npos ||\n      request.content_type.find_first_of("\\r\\n") != std::string::npos) return false;
   {
     std::lock_guard<std::mutex> guard(transport_mutex);
     if (busy_) return false;
