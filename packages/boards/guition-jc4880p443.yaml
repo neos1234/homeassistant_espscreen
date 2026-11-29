@@ -34,6 +34,7 @@ substitutions:
   BOARD_ID: "jc4880p443"
   DEVICE_NAME: "jc4880p443-new"
   DEVICE_FRIENDLY_NAME: "My Guition 4.3"
+  LANGUAGE: "ru"
   STANDBY_KEY_PIN: GPIO35                        # the standby key (features/standby-key.yaml)
 
   # The glass: the panel's own pixels, which the display block below always drives; LVGL turns the picture and the
@@ -74,6 +75,7 @@ substitutions:
     static const settings_screen::Own filmix_settings_row = [] {
       settings_screen::Own own;
       own.words = "Filmix";
+      filmix_screen::font = id(sublabel_big)->get_lv_font();
       own.run = [](void *) { filmix_screen::open(); };
       return own;
     }();
