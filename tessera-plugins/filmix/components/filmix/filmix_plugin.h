@@ -1,7 +1,7 @@
 #pragma once
 #include "esphome/core/component.h"
 #include "esphome/components/smart_display/plugin_api.h"
-#include "esphome/components/smart_display/filmix_client.h"
+#include "filmix_client.h"
 
 namespace esphome::filmix_plugin {
 
