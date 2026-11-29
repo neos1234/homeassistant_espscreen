@@ -138,6 +138,7 @@ esphome:
       - -DLV_USE_SLIDER=1
       # The band of a heat/cool range in the thermostat card (firmware 0.25.0) is LVGL's scale; the YAML names none.
       - -DLV_USE_SCALE=1
+      - -DLV_USE_KEYBOARD=1
       - -DGRID_COLS=${GRID_COLS}
       - -DGRID_ROWS=${GRID_ROWS}
       # The cells of a page when this screen stands up (firmware 0.2.92+). A board states both grids and the
@@ -168,6 +169,7 @@ esphome:
     - <esphome/components/smart_display/alert_life.h>
     - <esphome/components/smart_display/moved.h>
     - <esphome/components/smart_display/chip_revision.h>
+    - <esphome/components/smart_display/filmix_screen.h>
   name: ${DEVICE_NAME}
   friendly_name: ${DEVICE_FRIENDLY_NAME}
   on_boot:
