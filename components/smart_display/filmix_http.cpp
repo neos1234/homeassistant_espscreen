@@ -74,7 +74,7 @@ bool HttpTransport::begin(const HttpRequest &request) {
     erase_secret(request_.cookie);
     erase_secret(request_.referer);
     busy_ = false;
-    response_.error = "could not start HTTPS worker";
+    response_.error = "Не удалось запустить HTTPS-поток";
     ready_ = true;
     return false;
   }
@@ -135,7 +135,7 @@ void HttpTransport::run() {
   }
   HttpResponse result;
   if (!esphome::network::is_connected()) {
-    result.error = "panel is not connected to the network";
+    result.error = "Панель не подключена к сети";
   } else {
     EventContext context{&result};
     esp_http_client_config_t config = {};
@@ -152,7 +152,7 @@ void HttpTransport::run() {
 #endif
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (client == nullptr) {
-      result.error = "could not initialise HTTPS client";
+      result.error = "Не удалось запустить HTTPS-клиент";
     } else {
       if (!request.cookie.empty())
         esp_http_client_set_header(client, "Cookie", request.cookie.c_str());
@@ -170,11 +170,11 @@ void HttpTransport::run() {
       const esp_err_t err = esp_http_client_perform(client);
       result.status = esp_http_client_get_status_code(client);
       if (context.overflow) {
-        result.error = "Filmix response exceeded the panel safety limit";
+        result.error = "Ответ Filmix превышает допустимый размер";
         result.body.clear();
         result.headers.clear();
       } else if (err != ESP_OK) {
-        result.error = "HTTPS request failed";
+        result.error = "Ошибка HTTPS-запроса";
         result.body.clear();
         result.headers.clear();
       }
