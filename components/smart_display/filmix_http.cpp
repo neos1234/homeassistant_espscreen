@@ -1,3 +1,4 @@
+#// Panel-local HTTPS transport; same-origin and cookie helper coverage: tests/test_filmix_protocol.cpp.
 #ifdef USE_ESP32
 #include "filmix_http.h"
 #include "filmix_protocol.h"
