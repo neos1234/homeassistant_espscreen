@@ -59,6 +59,7 @@ inline lv_obj_t *button(lv_obj_t *parent, const char *caption, int x, int y, int
 }
 inline void hide_keyboard() {
   if (keyboard) lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+  if (language_button) lv_obj_add_flag(language_button, LV_OBJ_FLAG_HIDDEN);
 }
 inline void show_keyboard(lv_event_t *event) {
   if (!keyboard) return;
