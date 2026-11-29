@@ -32,6 +32,7 @@ class WebsiteClient {
     if (busy() || username.empty() || password.empty() || username.size() > 128 || password.size() > 256)
       return false;
     clear_session();
+    redirects_ = 0;
     username_ = std::move(username);
     password_ = std::move(password);
     HttpRequest req;
@@ -47,6 +48,7 @@ class WebsiteClient {
   bool search(const std::string &query) {
     if (!authorized() || busy() || query.empty() || query.size() > 160) return false;
     search_query_ = query;
+    redirects_ = 0;
     results_.clear();
     HttpRequest req;
     req.url = base_ + "/";
@@ -70,6 +72,21 @@ class WebsiteClient {
     if (!transport_.take(response)) return;
     if (!response.error.empty()) { wipe_credentials(); fail(response.error); return; }
     store_cookies(response);
+    if (response.status >= 300 && response.status < 400 && (state_ == State::PRIMING || state_ == State::SEARCHING)) {
+      std::string location;
+      for (const auto &header : response.headers) if (header.first == "location") { location = header.second; break; }
+      if (location.empty() || ++redirects_ > 3) { fail("Filmix перенаправил запрос слишком много раз"); return; }
+      if (location[0] == '/') location = std::string(base_) + location;
+      if (!detail::same_origin(base_, location)) { fail("Отклонено перенаправление на другой сайт"); return; }
+      HttpRequest follow;
+      follow.url = location;
+      follow.cookie = cookies_.header();
+      follow.referer = base_ + "/";
+      follow.user_agent = user_agent_;
+      follow.accept = "text/html,application/xhtml+xml";
+      if (!transport_.begin(follow)) { fail("Не удалось продолжить запрос Filmix"); return; }
+      return;
+    }
     if (state_ == State::PRIMING) {
       HttpRequest req;
       req.url = base_ + "/engine/ajax/user_auth.php";
@@ -120,6 +137,7 @@ class WebsiteClient {
   State state_ = State::LOGGED_OUT;
   std::string username_, password_, error_, search_query_;
   std::vector<SearchItem> results_;
+  unsigned redirects_ = 0;
 
   static void wipe(std::string &v) {
     if (!v.empty()) { volatile char *p = &v[0]; for (size_t i=0;i<v.size();++i) p[i]=0; }
