@@ -3,9 +3,17 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import smart_display
 from esphome.const import CONF_ID
+from esphome.core import CORE
 from esphome.coroutine import CoroPriority, coroutine_with_priority
 
 DEPENDENCIES = ["smart_display"]
+if CORE.is_esp32:
+    from esphome.components import esp32
+    esp32.include_builtin_idf_component("esp_http_client")
+    esp32.include_builtin_idf_component("esp-tls")
+    esp32.require_certificate_bundle()
+else:
+    raise cv.Invalid("Filmix requires an ESP32 screen")
 filmix_ns = cg.esphome_ns.namespace("filmix_plugin")
 FilmixPlugin = filmix_ns.class_("FilmixPlugin", cg.Component)
 
