@@ -365,7 +365,7 @@ older_version() {  # older_version A B -> true when A is older than B
 compile_board() {  # compile_board <board>
   local board=$1
   cd "$WORK/config/checkout" || return 1
-  "${ESPHOME_CMD[@]}" -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" compile "check-$board.yaml" || return 1
+  "${ESPHOME_CMD[@]}" -v -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" compile "check-$board.yaml" || return 1
   flash_report "$board"
 }
 
