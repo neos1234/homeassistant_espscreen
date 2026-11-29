@@ -1,8 +1,29 @@
 {
+  "_meta": {
+    "name": "English"
+  },
   "screen": {
     "filmix.title": "Filmix",
-    "filmix.login": "Sign in",
+    "filmix.connecting": "Connecting to Filmix…",
+    "filmix.catalog_hint": "Choose a title or enter a search",
+    "filmix.login_hint": "Enter your account details",
+    "filmix.command_sent": "Command sent to player",
+    "filmix.play_failed": "Could not start playback",
+    "filmix.username": "Filmix username",
+    "filmix.password": "Filmix password",
+    "filmix.sign_in": "Sign in",
+    "filmix.query": "Film or series title",
     "filmix.search": "Search",
-    "filmix.password": "Password"
+    "filmix.films": "Films",
+    "filmix.series": "Series",
+    "filmix.no_players": "Home Assistant returned no media_player entities",
+    "filmix.pause": "Pause / resume",
+    "filmix.stop": "Stop",
+    "filmix.settings_open": "Open Filmix"
+  },
+  "app": {
+    "name": "Filmix",
+    "summary": "Browse and play Filmix titles on the panel.",
+    "card_main": "Open Filmix"
   }
 }
