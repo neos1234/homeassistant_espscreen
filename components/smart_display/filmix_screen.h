@@ -255,6 +255,7 @@ inline void entry_clicked(lv_event_t *event) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (client.select_entry(index)) render_playable();
 }
+inline void player_control_clicked(lv_event_t *event);
 inline void player_clicked(lv_event_t *event) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (index >= player_entities.size() || client.stream_url().empty()) return;
