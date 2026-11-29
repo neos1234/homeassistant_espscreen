@@ -66,6 +66,21 @@ class WebsiteClient {
     return true;
   }
 
+  bool browse(bool series) {
+    if (!authorized() || busy()) return false;
+    results_.clear();
+    redirects_ = 0;
+    HttpRequest req;
+    req.url = base_ + (series ? "/seria/" : "/film/");
+    req.cookie = cookies_.header();
+    req.referer = base_ + "/";
+    req.user_agent = user_agent_;
+    req.accept = "text/html,application/xhtml+xml";
+    if (!transport_.begin(req)) { error_ = "Не удалось открыть каталог"; return false; }
+    state_ = State::SEARCHING;
+    return true;
+  }
+
   // Call from the panel's regular UI tick; never blocks on DNS/TLS/HTTP.
   void poll() {
     HttpResponse response;
