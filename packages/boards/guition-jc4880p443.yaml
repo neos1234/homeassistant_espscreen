@@ -1,4 +1,4 @@
-# ESP Screens - Guition JC4880P443 board with the native Filmix plugin card, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
+# ESP Screens - Guition JC4880P443 board with the Filmix panel plugin, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
 # capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
 #
 # 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid: 3 x 3 lying down and
@@ -71,7 +71,6 @@ substitutions:
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
 esphome:
-  # This board-only include keeps the UI out of unrelated boards.
   # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its audio (the
   # speaker_source media player, the resamplers) is built and tried on 2026.9.0, as on the other boards with a speaker.
   # A board file's min_version wins over the core's.
