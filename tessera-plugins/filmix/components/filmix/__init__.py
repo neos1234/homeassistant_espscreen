@@ -4,6 +4,7 @@ import esphome.config_validation as cv
 from esphome.components import smart_display
 from esphome.const import CONF_ID
 from esphome.core import CORE
+from esphome.coroutine import CoroPriority, coroutine_with_priority
 
 DEPENDENCIES = ["smart_display"]
 filmix_ns = cg.esphome_ns.namespace("filmix_plugin")
