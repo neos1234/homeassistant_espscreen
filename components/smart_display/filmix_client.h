@@ -194,6 +194,34 @@ class WebsiteClient {
       error_.clear();
       return;
     }
+    if (state_ == State::WARMING) {
+      if (response.status < 200 || response.status >= 300) { fail("Не удалось открыть страницу фильма"); return; }
+      page_url_ = current_url_;
+      HttpRequest req;
+      req.url = std::string(base_) + "/api/movies/player-data?t=" + std::to_string(static_cast<long long>(std::time(nullptr)) * 1000LL);
+      req.method = "POST"; req.body = "post_id=" + std::to_string(selected_item_.id) + "&showfull=true";
+      req.cookie = cookies_.header(); req.referer = page_url_; req.origin = base_;
+      req.user_agent = user_agent_; req.accept = "application/json, text/plain, */*";
+      req.x_requested_with = "XMLHttpRequest"; req.content_type = "application/x-www-form-urlencoded; charset=UTF-8";
+      current_url_ = req.url;
+      const bool started = transport_.begin(req); wipe(req.cookie); wipe(req.body);
+      if (!started) { fail("Не удалось запросить озвучки"); return; }
+      state_ = State::PLAYER_DATA; return;
+    }
+    if (state_ == State.PLAYER_DATA) {
+      if (response.status != 200 || !parse_player_data(response.body, player_info_)) { fail("Filmix не вернул данные плеера"); return; }
+      if (player_info_.locked) { fail("Просмотр этого материала заблокирован"); return; }
+      if (player_info_.translations.empty()) { fail("Нет доступных озвучек"); return; }
+      state_ = State::DETAIL; error_.clear(); return;
+    }
+    if (state_ == State.MANIFEST) {
+      if (response.status != 200) { fail("Не удалось получить плейлист"); return; }
+      std::string decoded, why;
+      if (!decode_hash2(response.body, decoded, why) || !parse_manifest(decoded, playlist_, selected_item_.series)) {
+        fail(why.empty() ? "Не удалось разобрать плейлист" : why); return;
+      }
+      selected_entry_ = 0; state_ = State::PLAYABLE; error_.clear(); return;
+    }
     if (state_ == State::SEARCHING) {
       if (response.status < 200 || response.status >= 300) { error_ = "Ошибка поиска на Filmix"; state_ = State::READY; return; }
       parse_search_results(response.body);
