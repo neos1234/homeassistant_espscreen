@@ -1,5 +1,5 @@
 #pragma once
-// Panel-local HTTPS transport for the Filmix website. It never calls Home Assistant and never logs headers or bodies.
+// Panel-local HTTPS transport for the Filmix website. It never calls Home Assistant or logs headers/bodies; helpers are tested in tests/test_filmix_protocol.cpp.
 #ifdef USE_ESP32
 #include "esp_http_client.h"
 
