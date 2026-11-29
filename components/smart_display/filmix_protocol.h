@@ -37,9 +37,10 @@ inline bool remove_chunk(std::string &v,const std::string &chunk) {
 }
 inline bool b64(const std::string &in,std::string &out) {
   static constexpr char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  int acc=0,bits=-8;out.clear();out.reserve(in.size()*3/4);
+  uint32_t acc=0; int bits=-8; out.clear(); out.reserve(in.size()*3/4);
   for(unsigned char c:in){
-    if(c=='=') break; if(std::isspace(c)) continue;
+    if(c=='=') break;
+    if(std::isspace(c)) continue;
     const char *p=std::find(std::begin(alphabet),std::end(alphabet)-1,c);
     if(p==std::end(alphabet)-1) return false;
     acc=(acc<<6)|int(p-alphabet);bits+=6;
