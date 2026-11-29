@@ -3,10 +3,13 @@
 #ifdef USE_ESP32
 #include "filmix_client.h"
 #include "screen_hooks.h"
+#include "runtime_tiles.h"
 #include "theme.h"
 #include "lvgl.h"
 
 #include <string>
+#include <vector>
+#include <algorithm>
 
 namespace filmix_screen {
 inline filmix::WebsiteClient client;
@@ -17,6 +20,8 @@ inline bool search_pending = false;
 inline bool opening_item = false;
 inline bool viewing_detail = false;
 inline bool keyboard_russian = true;
+inline std::vector<std::string> player_entities;
+inline std::string selected_player;
 inline lv_obj_t *language_button = nullptr;
 inline const char *RU_KEYMAP[] = {
   "й","ц","у","к","е","н","г","ш","щ","з","х","ъ",LV_SYMBOL_BACKSPACE,"\n",
@@ -249,13 +254,36 @@ inline void entry_clicked(lv_event_t *event) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (client.select_entry(index)) render_playable();
 }
+inline void player_clicked(lv_event_t *event) {
+  const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
+  if (index >= player_entities.size() || client.stream_url().empty()) return;
+  if (!runtime_tiles::fresh()) {
+    if (status) lv_label_set_text(status, "Нет связи с Home Assistant");
+    return;
+  }
+  selected_player = player_entities[index];
+  runtime_tiles::action("media_player.play_media", selected_player, "media_content_id", client.stream_url(),
+                        false, "media_content_type", "video", false);
+  if (status) {
+    std::string msg = "Команда воспроизведения отправлена: " + selected_player;
+    lv_label_set_text(status, msg.c_str());
+  }
+}
+inline void player_control_clicked(lv_event_t *event) {
+  if (selected_player.empty() || !runtime_tiles::fresh()) {
+    if (status) lv_label_set_text(status, "Проигрыватель недоступен");
+    return;
+  }
+  const char *service = static_cast<const char *>(lv_event_get_user_data(event));
+  if (!service) return;
+  runtime_tiles::action(std::string("media_player.") + service, selected_player, "", "", false, "", "", false);
+  if (status) lv_label_set_text(status, "Команда отправлена");
+}
 inline void quality_clicked(lv_event_t *event) {
   const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (!client.select_quality(index)) return;
-  if (status) {
-    std::string url = "Ссылка потока:\n" + client.stream_url();
-    lv_label_set_text(status, url.c_str());
-  }
+  selected_player.clear();
+  render_playable();
 }
 inline lv_obj_t *action_row(lv_obj_t *parent, const std::string &caption, size_t index, lv_event_cb_t callback) {
   auto *row = lv_button_create(parent);
@@ -304,6 +332,31 @@ inline void render_playable() {
     const auto &qualities = entries[client.selected_entry()].qualities;
     for (size_t i = 0; i < qualities.size(); ++i) {
       action_row(list, std::to_string(qualities[i].height) + "p", i, quality_clicked);
+    }
+  }
+  if (!client.stream_url().empty()) {
+    label(list, "Запустить на устройстве", 4, 0, w - 48, 30);
+    player_entities.clear();
+    for (size_t i = 0; i < runtime_tiles::model.count && i < runtime_tiles::model.tiles.size(); ++i) {
+      const auto &tile = runtime_tiles::model.tiles[i];
+      if (tile.domain() != "media_player" || !tile.available()) continue;
+      if (std::find(player_entities.begin(), player_entities.end(), tile.entity) != player_entities.end()) continue;
+      player_entities.push_back(tile.entity);
+      action_row(list, tile.name.empty() ? tile.entity : tile.name, player_entities.size() - 1, player_clicked);
+    }
+    if (player_entities.empty()) label(list, "Добавьте media_player в список сущностей панели", 4, 0, w - 48, 44);
+    if (!selected_player.empty()) {
+      label(list, ("Выбран: " + selected_player).c_str(), 4, 0, w - 48, 30);
+      auto *pause = lv_button_create(list);
+      lv_obj_set_width(pause, lv_pct(100)); lv_obj_set_height(pause, 48);
+      lv_obj_add_event_cb(pause, player_control_clicked, LV_EVENT_CLICKED, (void *)"media_play_pause");
+      auto *pause_label = lv_label_create(pause); if (font) lv_obj_set_style_text_font(pause_label, font, 0);
+      lv_label_set_text(pause_label, "Пауза / продолжить"); lv_obj_center(pause_label);
+      auto *stop = lv_button_create(list);
+      lv_obj_set_width(stop, lv_pct(100)); lv_obj_set_height(stop, 48);
+      lv_obj_add_event_cb(stop, player_control_clicked, LV_EVENT_CLICKED, (void *)"media_stop");
+      auto *stop_label = lv_label_create(stop); if (font) lv_obj_set_style_text_font(stop_label, font, 0);
+      lv_label_set_text(stop_label, "Остановить"); lv_obj_center(stop_label);
     }
   }
 }
