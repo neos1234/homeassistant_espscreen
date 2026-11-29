@@ -47,6 +47,7 @@ class FilmixCard final : public tessera::Card {
       show_catalog();
     }
     result_count_ = count;
+    if (state == filmix::WebsiteClient::State::ERROR && login_) lv_obj_clear_state(login_, LV_STATE_DISABLED);
     const std::string message = !plugin_->client().error().empty() ? plugin_->client().error() :
         (plugin_->client().busy() ? "Связываемся с Filmix…" :
          plugin_->client().authorized() ? "Выберите фильм или введите запрос" : "Введите данные аккаунта");
