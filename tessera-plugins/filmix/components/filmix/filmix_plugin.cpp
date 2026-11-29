@@ -234,7 +234,7 @@ void FilmixPlugin::on_interval(uint32_t now_ms) {
     JsonDocument request;
     request["ask"] = "get_states";
     states_requested_ = tessera::send(this, request.as<JsonObjectConst>()) != 0;
-    last_states_request_ms_ = now_ms;
+    last_states_request_ms_ = now_ms == 0 ? 1 : now_ms;
   }
   if (before != client_.state() || old_results != client_.results().size()) tessera::refresh();
 }
