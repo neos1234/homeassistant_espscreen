@@ -225,19 +225,21 @@ bool FilmixPlugin::settings(tessera::SettingsPage &page) {
   page.card("Filmix", "\U000F0214", "main");
   return true;
 }
-void FilmixPlugin::on_ready() {
-  JsonDocument request;
-  request["ask"] = "get_states";
-  states_requested_ = tessera::send(this, request.as<JsonObjectConst>()) != 0;
-}
-void FilmixPlugin::on_interval(uint32_t) {
+void FilmixPlugin::on_ready() { on_interval(0); }
+void FilmixPlugin::on_interval(uint32_t now_ms) {
   const auto before = client_.state();
   const size_t old_results = client_.results().size();
   client_.poll();
+  if (!states_requested_ && (last_states_request_ms_ == 0 || now_ms - last_states_request_ms_ >= 5000)) {
+    JsonDocument request;
+    request["ask"] = "get_states";
+    states_requested_ = tessera::send(this, request.as<JsonObjectConst>()) != 0;
+    last_states_request_ms_ = now_ms;
+  }
   if (before != client_.state() || old_results != client_.results().size()) tessera::refresh();
 }
 void FilmixPlugin::on_message(JsonObjectConst message) {
-  if (!(message["ok"] | false)) return;
+  if (!(message["ok"] | false)) { states_requested_ = false; return; }
   JsonArrayConst states = message["result"].as<JsonArrayConst>();
   players_.clear();
   for (JsonObjectConst item : states) {
