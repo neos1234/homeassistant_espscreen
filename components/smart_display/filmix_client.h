@@ -95,6 +95,7 @@ class WebsiteClient {
   bool search(const std::string &query) {
     if (!authorized() || busy() || query.empty() || query.size() > 160) return false;
     search_query_ = query;
+    error_.clear();
     redirects_ = 0;
     results_.clear();
     HttpRequest req;
