@@ -29,8 +29,9 @@ class WebsiteClient {
 
   // Credentials are accepted only for the duration of this call/worker; no NVS or logs.
   bool login(std::string username, std::string password) {
-    if (busy() || username.empty() || password.empty() || username.size() > 128 || password.size() > 256)
-      return false;
+    if (busy() || username.empty() || password.empty() || username.size() > 128 || password.size() > 256) {
+      wipe(username); wipe(password); return false;
+    }
     clear_session();
     redirects_ = 0;
     username_ = std::move(username);
@@ -61,8 +62,7 @@ class WebsiteClient {
     req.accept = "text/html,application/xhtml+xml";
     req.x_requested_with = "XMLHttpRequest";
     req.content_type = "application/x-www-form-urlencoded";
-    if (!transport_.begin(req)) { fail("Не удалось запустить поиск"); return false; }
-    state_ = State::SEARCHING;
+    const bool started = transport_.begin(req);\n    wipe(req.cookie);\n    if (!started) { fail("Не удалось запустить поиск"); return false; }\n    state_ = State::SEARCHING;
     return true;
   }
 
@@ -76,8 +76,7 @@ class WebsiteClient {
     req.referer = base_ + "/";
     req.user_agent = user_agent_;
     req.accept = "text/html,application/xhtml+xml";
-    if (!transport_.begin(req)) { error_ = "Не удалось открыть каталог"; return false; }
-    state_ = State::SEARCHING;
+    const bool started = transport_.begin(req);\n    wipe(req.cookie);\n    if (!started) { error_ = "Не удалось открыть каталог"; return false; }\n    state_ = State::SEARCHING;
     return true;
   }
 
@@ -106,8 +105,7 @@ class WebsiteClient {
       HttpRequest req;
       req.url = base_ + "/engine/ajax/user_auth.php";
       req.method = "POST";
-      req.body = "login_name=" + form_encode(username_) + "&login_password=" + form_encode(password_) +
-                 "&login_not_save=1&login=submit";
+      req.body = "login_name=";\n    form_encode_into(req.body, username_);\n    req.body += "&login_password=";\n    form_encode_into(req.body, password_);\n    req.body += "&login_not_save=1&login=submit";
       req.cookie = cookies_.header();
       req.referer = base_ + "/";
       req.origin = base_;
@@ -118,8 +116,7 @@ class WebsiteClient {
       wipe_credentials();
       // The form body now owns the password and is erased by HttpTransport after completion.
       const bool started = transport_.begin(req);
-      wipe(req.body);
-      if (!started) { fail("Не удалось отправить форму входа"); return; }
+      wipe(req.body);\n      wipe(req.cookie);\n      if (!started) { fail("Не удалось отправить форму входа"); return; }
       state_ = State::AUTHENTICATING;
       return;
     }
@@ -161,9 +158,7 @@ class WebsiteClient {
   void wipe_credentials() { wipe(username_); wipe(password_); }
   void clear_session() { cookies_.clear(); wipe_credentials(); }
   void fail(const std::string &why) { error_ = why; state_ = State::ERROR; }
-  void store_cookies(const HttpResponse &r) {
-    for (const auto &h : r.headers) if (h.first == "set-cookie") cookies_.store_set_cookie(h.second);
-  }
+  void store_cookies(HttpResponse &r) {\n    for (auto &h : r.headers) if (h.first == "set-cookie") { cookies_.store_set_cookie(h.second); wipe(h.second); }\n  }
   static std::string strip_tags(const std::string &s) {
     std::string out; bool tag=false;
     for(char c:s){ if(c=='<') tag=true; else if(c=='>') tag=false; else if(!tag) out.push_back(c); }
