@@ -1,12 +1,11 @@
 #include "filmix_http.h"
+#include "filmix_protocol.h"
 
 #include "esphome/components/network/util.h"
-#include "esphome/core/log.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstring>
-#include "filmix_protocol.h"
 #include <mutex>
 
 #include "esp_http_client.h"
@@ -31,7 +30,15 @@ struct EventContext {
 }  // namespace
 
 bool HttpTransport::begin(const HttpRequest &request) {
-  if (request.url.rfind("https://", 0) != 0 || request.url.find_first_of("\\r\\n") != std::string::npos ||\n      (request.method != "GET" && request.method != "POST")) return false;\n  // Never attach a session cookie to a different origin; callers must supply the page/API Referer.\n  if (!request.cookie.empty() && (request.referer.empty() || !detail::same_origin(request.referer, request.url))) return false;\n  if (request.cookie.find_first_of("\\r\\n") != std::string::npos ||\n      request.referer.find_first_of("\\r\\n") != std::string::npos ||\n      request.content_type.find_first_of("\\r\\n") != std::string::npos) return false;
+  if (request.url.rfind("https://", 0) != 0 ||
+      request.url.find_first_of("\r\n") != std::string::npos ||
+      (request.method != "GET" && request.method != "POST")) return false;
+  // A session cookie is sent only to the same origin as its page/API Referer.
+  if (!request.cookie.empty() &&
+      (request.referer.empty() || !detail::same_origin(request.referer, request.url))) return false;
+  if (request.cookie.find_first_of("\r\n") != std::string::npos ||
+      request.referer.find_first_of("\r\n") != std::string::npos ||
+      request.content_type.find_first_of("\r\n") != std::string::npos) return false;
   {
     std::lock_guard<std::mutex> guard(transport_mutex);
     if (busy_) return false;
@@ -71,8 +78,7 @@ void HttpTransport::task_entry(void *arg) {
   vTaskDelete(nullptr);
 }
 
-int HttpTransport::event_handler(void *event) {
-  auto *evt = static_cast<esp_http_client_event_t *>(event);
+esp_err_t HttpTransport::event_handler(esp_http_client_event_t *evt) {
   if (evt == nullptr || evt->user_data == nullptr) return ESP_OK;
   auto *ctx = static_cast<EventContext *>(evt->user_data);
   auto &response = *ctx->response;
@@ -84,15 +90,16 @@ int HttpTransport::event_handler(void *event) {
     }
     std::string name(evt->header_key);
     std::transform(name.begin(), name.end(), name.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
     response.headers.emplace_back(std::move(name), evt->header_value);
     ctx->header_bytes += n;
   } else if (evt->event_id == HTTP_EVENT_ON_DATA && evt->data && evt->data_len > 0) {
-    if (response.body.size() + static_cast<size_t>(evt->data_len) > MAX_BODY) {
+    const size_t count = static_cast<size_t>(evt->data_len);
+    if (response.body.size() + count > MAX_BODY) {
       ctx->overflow = true;
       return ESP_FAIL;
     }
-    response.body.append(static_cast<const char *>(evt->data), static_cast<size_t>(evt->data_len));
+    response.body.append(static_cast<const char *>(evt->data), count);
   }
   return ESP_OK;
 }
