@@ -12,7 +12,26 @@ namespace filmix_screen {
 inline filmix::WebsiteClient client;
 inline lv_obj_t *root = nullptr, *username = nullptr, *password = nullptr, *query = nullptr;
 inline lv_obj_t *keyboard = nullptr, *status = nullptr, *results = nullptr;
-inline bool search_pending = false;
+inline bool search_pending = false;\ninline bool keyboard_russian = true;
+inline lv_obj_t *language_button = nullptr;
+inline const char *const RU_KEYMAP[] = {
+  "й","ц","у","к","е","н","г","ш","щ","з","х","ъ",LV_SYMBOL_BACKSPACE,"\\n",
+  "ф","ы","в","а","п","р","о","л","д","ж","э",LV_SYMBOL_NEW_LINE,"\\n",
+  "я","ч","с","м","и","т","ь","б","ю",",",".","?","\\n",
+  LV_SYMBOL_CLOSE," "," "," ",LV_SYMBOL_OK,nullptr
+};
+inline const lv_buttonmatrix_ctrl_t RU_KEYCTRL[] = {
+  4,4,4,4,4,4,4,4,4,4,4,4,6,
+  4,4,4,4,4,4,4,4,4,4,4,6,
+  4,4,4,4,4,4,4,4,4,4,4,4,
+  2,4,6,4,2
+};
+inline void toggle_language(lv_event_t *) {
+  keyboard_russian = !keyboard_russian;
+  if (keyboard) lv_keyboard_set_mode(keyboard, keyboard_russian ? LV_KEYBOARD_MODE_USER_1 : LV_KEYBOARD_MODE_TEXT_LOWER);
+  if (language_button) lv_label_set_text(lv_obj_get_child(language_button, 0), keyboard_russian ? "EN" : "RU");
+}
+
 inline filmix::WebsiteClient::State last_state = filmix::WebsiteClient::State::LOGGED_OUT;
 inline size_t last_result_count = 0;
 
@@ -50,7 +69,7 @@ inline void show_keyboard(lv_event_t *event) {
 }
 inline void clear_page() {
   if (root) { lv_obj_delete(root); root = nullptr; }
-  username = password = query = keyboard = status = results = nullptr;
+  username = password = query = keyboard = status = results = language_button = nullptr;
 }
 inline void make_root() {
   if (root) clear_page();
