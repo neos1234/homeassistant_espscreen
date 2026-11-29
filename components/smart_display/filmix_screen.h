@@ -22,7 +22,7 @@ inline lv_obj_t *label(lv_obj_t *parent, const char *value, int x, int y, int wi
   lv_obj_set_pos(o, x, y);
   lv_obj_set_size(o, width, height);
   lv_obj_set_style_text_color(o, theme::color(theme::INK), 0);
-  lv_obj_set_style_text_font(o, size >= 24 ? &lv_font_montserrat_24 : &lv_font_montserrat_16, 0);
+
   lv_label_set_long_mode(o, LV_LABEL_LONG_DOT);
   return o;
 }
