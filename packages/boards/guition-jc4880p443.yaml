@@ -100,13 +100,3 @@ touchscreen:
     display: my_display
     update_interval: 20ms
 
-# Filmix website requests run on the panel itself. Keep TLS certificate verification enabled.
-http_request:
-  id: filmix_http
-  timeout: 15s
-  verify_ssl: true
-  # Cookie-bearing requests must never be auto-forwarded to a redirect target. The Filmix client validates
-  # same-origin Location headers and follows redirects itself, stripping cookies on any origin change.
-  follow_redirects: false
-  redirect_limit: 5
-  max_concurrent_requests: 1
