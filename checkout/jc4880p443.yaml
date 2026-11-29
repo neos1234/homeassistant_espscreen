@@ -18,6 +18,10 @@ external_components:
       type: local
       path: ../components
     components: [esp_aec, smart_display]
+  - source:
+      type: local
+      path: ../tessera-plugins/filmix/components
+    components: [filmix]
 
 api:
   encryption:
