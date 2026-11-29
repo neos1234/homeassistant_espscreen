@@ -1,5 +1,7 @@
 #pragma once
 // Panel-local HTTPS transport for the Filmix website. It never calls Home Assistant and never logs headers or bodies.
+#include "esp_http_client.h"
+
 #include <string>
 #include <utility>
 #include <vector>
@@ -30,10 +32,9 @@ class HttpTransport {
 
  private:
   static void task_entry(void *arg);
-  static int event_handler(void *event);
+  static esp_err_t event_handler(esp_http_client_event_t *event);
   void run();
 
-  mutable void *lock_ = nullptr;
   HttpRequest request_;
   HttpResponse response_;
   bool ready_ = false;
