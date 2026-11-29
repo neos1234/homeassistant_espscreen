@@ -1,0 +1,42 @@
+#pragma once
+// Panel-local HTTPS transport for the Filmix website. It never calls Home Assistant and never logs headers or bodies.
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace filmix {
+struct HttpRequest {
+  std::string url;
+  std::string method = "GET";
+  std::string body;
+  std::string cookie;
+  std::string referer;
+  std::string content_type;
+};
+struct HttpResponse {
+  int status = 0;
+  std::vector<std::pair<std::string, std::string>> headers;
+  std::string body;
+  std::string error;
+};
+
+// One bounded request at a time. begin() starts a worker so DNS/TLS/HTTP never block LVGL's loop.
+// take() moves the completed result to the caller; all response headers (including repeated Set-Cookie) are retained.
+class HttpTransport {
+ public:
+  bool begin(const HttpRequest &request);
+  bool busy() const;
+  bool take(HttpResponse &response);
+
+ private:
+  static void task_entry(void *arg);
+  static int event_handler(void *event);
+  void run();
+
+  mutable void *lock_ = nullptr;
+  HttpRequest request_;
+  HttpResponse response_;
+  bool ready_ = false;
+  bool busy_ = false;
+};
+}  // namespace filmix
