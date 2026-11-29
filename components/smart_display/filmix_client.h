@@ -102,7 +102,7 @@ class WebsiteClient {
       return;
     }
     if (state_ == State::SEARCHING) {
-      if (response.status < 200 || response.status >= 300) { fail("Filmix вернул ошибку поиска"); return; }
+      if (response.status < 200 || response.status >= 300) { error_ = "Filmix вернул ошибку поиска"; state_ = State::READY; return; }
       parse_search_results(response.body);
       state_ = State::READY;
       error_.clear();
