@@ -1,6 +1,6 @@
 #include "filmix_plugin.h"
-#include "esphome/components/smart_display/plugin_host.h"
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -19,157 +19,221 @@ class FilmixCard final : public tessera::Card {
     status_ = ui::text(parent_, Font::BODY, theme::MUTED);
     lv_obj_set_pos(status_, 0, ui::px(34)); lv_obj_set_size(status_, width_, ui::px(42));
     list_ = lv_obj_create(parent_);
-    lv_obj_set_pos(list_, 0, ui::px(84));
-    lv_obj_set_size(list_, width_, std::max(1, height_ - ui::px(88)));
+    lv_obj_set_pos(list_, 0, ui::px(82));
+    lv_obj_set_size(list_, width_, std::max(1, height_ - ui::px(86)));
     lv_obj_set_style_bg_opa(list_, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(list_, 0, 0);
     lv_obj_set_style_pad_all(list_, 0, 0);
     lv_obj_set_style_pad_row(list_, ui::px(6), 0);
     lv_obj_set_flex_flow(list_, LV_FLEX_FLOW_COLUMN);
     lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
+    keyboard_ = lv_keyboard_create(parent_);
+    lv_obj_set_size(keyboard_, width_, ui::px(220));
+    lv_obj_align(keyboard_, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_add_flag(keyboard_, LV_OBJ_FLAG_HIDDEN);
+    last_state_ = plugin_->client().state();
     if (plugin_->client().authorized()) show_catalog();
     else show_login();
   }
   void on_tick(uint32_t) override {
-    auto state = plugin_->client().state();
+    const auto state = plugin_->client().state();
+    const size_t count = plugin_->client().results().size();
     if (state != last_state_) {
       last_state_ = state;
       if (state == filmix::WebsiteClient::State::READY) show_catalog();
       else if (state == filmix::WebsiteClient::State::DETAIL) show_translations();
       else if (state == filmix::WebsiteClient::State::PLAYABLE) show_playlist();
+    } else if (state == filmix::WebsiteClient::State::READY && count != result_count_) {
+      show_catalog();
     }
+    result_count_ = count;
     const std::string message = !plugin_->client().error().empty() ? plugin_->client().error() :
         (plugin_->client().busy() ? "Связываемся с Filmix…" :
-         plugin_->client().authorized() ? "Войдите в поиск или выберите раздел" : "Введите данные аккаунта");
+         plugin_->client().authorized() ? "Выберите фильм или введите запрос" : "Введите данные аккаунта");
     ui::set_text(status_, message);
   }
   bool on_back() override {
-    if (plugin_->client().state() == filmix::WebsiteClient::State::DETAIL ||
-        plugin_->client().state() == filmix::WebsiteClient::State::PLAYABLE) {
+    const auto state = plugin_->client().state();
+    if (state == filmix::WebsiteClient::State::DETAIL || state == filmix::WebsiteClient::State::PLAYABLE) {
       plugin_->client().return_to_catalog();
       show_catalog();
       return true;
     }
     return false;
   }
+
  private:
+  struct ActionData { FilmixCard *card; size_t index; };
+  static ActionData *action_data(lv_event_t *e) {
+    return static_cast<ActionData *>(lv_event_get_user_data(e));
+  }
+  static void focus_event(lv_event_t *e) {
+    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
+    if (!self || !self->keyboard_) return;
+    lv_keyboard_set_textarea(self->keyboard_, static_cast<lv_obj_t *>(lv_event_get_target(e)));
+    lv_obj_remove_flag(self->keyboard_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(self->keyboard_);
+  }
   static void login_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
     if (!self || !self->username_ || !self->password_) return;
     std::string user = lv_textarea_get_text(self->username_);
     std::string pass = lv_textarea_get_text(self->password_);
+    lv_obj_add_flag(self->keyboard_, LV_OBJ_FLAG_HIDDEN);
     self->plugin_->client().login(std::move(user), std::move(pass));
     lv_textarea_set_text(self->password_, "");
-    lv_obj_add_state(self->login_, LV_STATE_DISABLED);
+    if (self->login_) lv_obj_add_state(self->login_, LV_STATE_DISABLED);
   }
   static void search_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
     if (!self || !self->query_) return;
+    lv_obj_add_flag(self->keyboard_, LV_OBJ_FLAG_HIDDEN);
     const std::string query = lv_textarea_get_text(self->query_);
     if (!query.empty()) self->plugin_->client().search(query);
   }
-  static void browse_event(lv_event_t *e) {
+  static void browse_films_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (self) self->plugin_->client().browse(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)) == 1);
+    if (self) self->plugin_->client().browse(false);
+  }
+  static void browse_series_event(lv_event_t *e) {
+    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
+    if (self) self->plugin_->client().browse(true);
   }
   static void item_event(lv_event_t *e) {
-    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (!self) return;
-    const size_t i = static_cast<size_t>(lv_obj_get_user_data(lv_event_get_target(e)) ?
-      reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_target(e))) : 0);
-    if (i < self->plugin_->client().results().size()) self->plugin_->client().open_item(self->plugin_->client().results()[i]);
+    auto *d = action_data(e);
+    if (d && d->index < d->card->plugin_->client().results().size())
+      d->card->plugin_->client().open_item(d->card->plugin_->client().results()[d->index]);
   }
   static void translation_event(lv_event_t *e) {
-    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (!self) return;
-    const size_t i = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_target(e))));
-    self->plugin_->client().select_translation(i);
+    auto *d = action_data(e);
+    if (d) d->card->plugin_->client().select_translation(d->index);
+  }
+  static void entry_event(lv_event_t *e) {
+    auto *d = action_data(e);
+    if (d) { d->card->plugin_->client().select_entry(d->index); d->card->show_playlist(); }
   }
   static void quality_event(lv_event_t *e) {
-    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (!self) return;
-    const size_t i = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_target(e))));
-    if (self->plugin_->client().select_quality(i)) self->show_receivers();
+    auto *d = action_data(e);
+    if (d && d->card->plugin_->client().select_quality(d->index)) d->card->show_receivers();
   }
   static void player_event(lv_event_t *e) {
-    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (!self) return;
-    const size_t i = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_target(e))));
-    if (i < self->plugin_->players().size())
-      self->plugin_->play(self->plugin_->players()[i], self->plugin_->client().stream_url());
+    auto *d = action_data(e);
+    if (!d || d->index >= d->card->plugin_->players().size()) return;
+    auto *self = d->card;
+    self->selected_player_ = self->plugin_->players()[d->index];
+    const bool sent = self->plugin_->play(self->selected_player_, self->plugin_->client().stream_url());
+    ui::set_text(self->status_, sent ? "Команда отправлена проигрывателю" : "Не удалось запустить воспроизведение");
+    self->show_receivers();
   }
-  lv_obj_t *button(const char *caption, lv_event_cb_t cb, intptr_t data = 0) {
+  static void pause_event(lv_event_t *e) {
+    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
+    if (self && !self->selected_player_.empty()) self->plugin_->control(self->selected_player_, false);
+  }
+  static void stop_event(lv_event_t *e) {
+    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
+    if (self && !self->selected_player_.empty()) self->plugin_->control(self->selected_player_, true);
+  }
+  lv_obj_t *button(const char *caption, lv_event_cb_t callback, size_t index = 0) {
     auto *b = lv_button_create(list_);
     lv_obj_set_width(b, lv_pct(100)); lv_obj_set_height(b, ui::px(46));
     auto *label = ui::label(b, Font::BODY, theme::INK);
     ui::set_text(label, caption); lv_obj_center(label);
-    lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, this);
-    lv_obj_set_user_data(b, reinterpret_cast<void *>(data));
+    auto data = std::make_unique<ActionData>();
+    data->card = this; data->index = index;
+    lv_obj_add_event_cb(b, callback, LV_EVENT_CLICKED, data.get());
+    actions_.push_back(std::move(data));
     return b;
   }
-  void clear_list() { lv_obj_clean(list_); }
+  lv_obj_t *plain_button(const char *caption, lv_event_cb_t callback) {
+    auto *b = lv_button_create(list_);
+    lv_obj_set_width(b, lv_pct(100)); lv_obj_set_height(b, ui::px(46));
+    auto *label = ui::label(b, Font::BODY, theme::INK);
+    ui::set_text(label, caption); lv_obj_center(label);
+    lv_obj_add_event_cb(b, callback, LV_EVENT_CLICKED, this);
+    return b;
+  }
+  void clear_list() { lv_obj_clean(list_); actions_.clear(); }
   void show_login() {
-    clear_list();
+    clear_list(); selected_player_.clear();
     username_ = lv_textarea_create(list_);
     lv_obj_set_width(username_, lv_pct(100)); lv_obj_set_height(username_, ui::px(48));
     lv_textarea_set_one_line(username_, true); lv_textarea_set_placeholder_text(username_, "Логин Filmix");
+    lv_obj_add_event_cb(username_, focus_event, LV_EVENT_FOCUSED, this);
     password_ = lv_textarea_create(list_);
     lv_obj_set_width(password_, lv_pct(100)); lv_obj_set_height(password_, ui::px(48));
     lv_textarea_set_one_line(password_, true); lv_textarea_set_password_mode(password_, true);
     lv_textarea_set_placeholder_text(password_, "Пароль Filmix");
-    login_ = button("Войти", login_event);
+    lv_obj_add_event_cb(password_, focus_event, LV_EVENT_FOCUSED, this);
+    login_ = plain_button("Войти", login_event);
   }
   void show_catalog() {
-    clear_list();
+    clear_list(); selected_player_.clear();
     query_ = lv_textarea_create(list_);
     lv_obj_set_width(query_, lv_pct(100)); lv_obj_set_height(query_, ui::px(48));
     lv_textarea_set_one_line(query_, true); lv_textarea_set_placeholder_text(query_, "Название фильма или сериала");
-    button("Найти", search_event);
-    button("Фильмы", [](lv_event_t *e) { auto *s=static_cast<FilmixCard *>(lv_event_get_user_data(e)); if(s) s->plugin_->client().browse(false); });
-    button("Сериалы", [](lv_event_t *e) { auto *s=static_cast<FilmixCard *>(lv_event_get_user_data(e)); if(s) s->plugin_->client().browse(true); });
-    for (size_t i=0; i<plugin_->client().results().size(); ++i) {
-      auto *b=button(plugin_->client().results()[i].title.c_str(), item_event, static_cast<intptr_t>(i));
-      (void)b;
-    }
+    lv_obj_add_event_cb(query_, focus_event, LV_EVENT_FOCUSED, this);
+    plain_button("Найти", search_event);
+    plain_button("Фильмы", browse_films_event);
+    plain_button("Сериалы", browse_series_event);
+    for (size_t i = 0; i < plugin_->client().results().size(); ++i)
+      button(plugin_->client().results()[i].title.c_str(), item_event, i);
   }
   void show_translations() {
     clear_list();
-    for (size_t i=0; i<plugin_->client().player_info().translations.size(); ++i)
-      button(plugin_->client().player_info().translations[i].name.c_str(), translation_event, static_cast<intptr_t>(i));
+    const auto &items = plugin_->client().player_info().translations;
+    for (size_t i = 0; i < items.size(); ++i) button(items[i].name.c_str(), translation_event, i);
   }
   void show_playlist() {
     clear_list();
-    const auto &entries=plugin_->client().playlist();
-    for (size_t i=0; i<entries.size(); ++i) {
-      const auto &entry=entries[i];
-      for (size_t q=0; q<entry.qualities.size(); ++q)
-        button((entry.title + " · " + std::to_string(entry.qualities[q].height) + "p").c_str(),
-               quality_event, static_cast<intptr_t>(q));
+    const auto &entries = plugin_->client().playlist();
+    if (entries.size() > 1 || plugin_->client().selected_item().series) {
+      for (size_t i = 0; i < entries.size(); ++i) button(entries[i].title.c_str(), entry_event, i);
     }
-    if (!plugin_->client().stream_url().empty()) show_receivers();
+    const size_t selected = plugin_->client().selected_entry();
+    if (selected < entries.size()) {
+      const auto &qualities = entries[selected].qualities;
+      for (size_t i = 0; i < qualities.size(); ++i)
+        button((std::to_string(qualities[i].height) + "p").c_str(), quality_event, i);
+    }
   }
   void show_receivers() {
     clear_list();
-    for (size_t i=0; i<plugin_->players().size(); ++i)
-      button(plugin_->players()[i].c_str(), player_event, static_cast<intptr_t>(i));
+    if (plugin_->players().empty()) {
+      auto *note = ui::text(list_, Font::BODY, theme::MUTED);
+      lv_obj_set_width(note, width_); ui::set_text(note, "Home Assistant не вернул media_player сущности");
+      return;
+    }
+    for (size_t i = 0; i < plugin_->players().size(); ++i)
+      button(plugin_->players()[i].c_str(), player_event, i);
+    if (!selected_player_.empty()) {
+      plain_button("Пауза / продолжить", pause_event);
+      plain_button("Остановить", stop_event);
+    }
   }
   FilmixPlugin *plugin_;
-  lv_obj_t *parent_{}, *title_{}, *status_{}, *list_{}, *username_{}, *password_{}, *login_{}, *query_{};
-  int width_=0, height_=0;
-  filmix::WebsiteClient::State last_state_=filmix::WebsiteClient::State::LOGGED_OUT;
+  lv_obj_t *parent_{}, *title_{}, *status_{}, *list_{}, *username_{}, *password_{}, *login_{}, *query_{}, *keyboard_{};
+  int width_ = 0, height_ = 0;
+  size_t result_count_ = 0;
+  std::string selected_player_;
+  filmix::WebsiteClient::State last_state_ = filmix::WebsiteClient::State::LOGGED_OUT;
+  std::vector<std::unique_ptr<ActionData>> actions_;
 };
 
 void FilmixPlugin::setup() { add_card("main", [this]() { return new FilmixCard(this); }); }
+bool FilmixPlugin::settings(tessera::SettingsPage &page) {
+  page.card("Filmix", "\U000F03A9", "main");
+  return true;
+}
 void FilmixPlugin::on_ready() {
   JsonDocument request;
   request["ask"] = "get_states";
-  const uint32_t re = tessera::send(this, request.as<JsonObjectConst>());
-  states_requested_ = re != 0;
+  states_requested_ = tessera::send(this, request.as<JsonObjectConst>()) != 0;
 }
 void FilmixPlugin::on_interval(uint32_t) {
   const auto before = client_.state();
+  const size_t old_results = client_.results().size();
   client_.poll();
-  if (before != client_.state()) tessera::refresh();
+  if (before != client_.state() || old_results != client_.results().size()) tessera::refresh();
 }
 void FilmixPlugin::on_message(JsonObjectConst message) {
   if (!(message["ok"] | false)) return;
