@@ -55,6 +55,10 @@ class FilmixCard final : public tessera::Card {
   }
   bool on_back() override {
     const auto state = plugin_->client().state();
+    if (state == filmix::WebsiteClient::State::PLAYABLE && receivers_visible_) {
+      show_playlist();
+      return true;
+    }
     if (state == filmix::WebsiteClient::State::DETAIL || state == filmix::WebsiteClient::State::PLAYABLE) {
       plugin_->client().return_to_catalog();
       show_catalog();
@@ -185,6 +189,7 @@ class FilmixCard final : public tessera::Card {
     for (size_t i = 0; i < items.size(); ++i) button(items[i].name.c_str(), translation_event, i);
   }
   void show_playlist() {
+    receivers_visible_ = false;
     clear_list();
     const auto &entries = plugin_->client().playlist();
     if (entries.size() > 1 || plugin_->client().selected_item().series) {
@@ -198,6 +203,7 @@ class FilmixCard final : public tessera::Card {
     }
   }
   void show_receivers() {
+    receivers_visible_ = true;
     clear_list();
     if (plugin_->players().empty()) {
       auto *note = ui::text(list_, Font::BODY, theme::MUTED);
@@ -216,6 +222,7 @@ class FilmixCard final : public tessera::Card {
   int width_ = 0, height_ = 0;
   size_t result_count_ = 0;
   std::string selected_player_;
+  bool receivers_visible_ = false;
   filmix::WebsiteClient::State last_state_ = filmix::WebsiteClient::State::LOGGED_OUT;
   std::vector<std::unique_ptr<ActionData>> actions_;
 };
