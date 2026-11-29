@@ -22,6 +22,7 @@ inline bool viewing_detail = false;
 inline bool keyboard_russian = true;
 inline std::vector<std::string> player_entities;
 inline std::string selected_player;
+inline lv_obj_t *player_selection_label = nullptr;
 inline lv_obj_t *language_button = nullptr;
 inline const char *RU_KEYMAP[] = {
   "й","ц","у","к","е","н","г","ш","щ","з","х","ъ",LV_SYMBOL_BACKSPACE,"\n",
@@ -268,6 +269,27 @@ inline void player_clicked(lv_event_t *event) {
     std::string msg = sent ? "Команда отправлена: " + selected_player : "Не удалось отправить команду в Home Assistant";
     lv_label_set_text(status, msg.c_str());
   }
+  if (sent) {
+    auto *row = lv_event_get_target(event);
+    auto *list = lv_obj_get_parent(row);
+    if (player_selection_label) {
+      std::string text = "Выбран: " + selected_player;
+      lv_label_set_text(player_selection_label, text.c_str());
+    } else {
+      player_selection_label = label(list, ("Выбран: " + selected_player).c_str(), 4, 0,
+                                     lv_display_get_horizontal_resolution(lv_display_get_default()) - 48, 30);
+      auto *pause = lv_button_create(list);
+      lv_obj_set_width(pause, lv_pct(100)); lv_obj_set_height(pause, 48);
+      lv_obj_add_event_cb(pause, player_control_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(1)));
+      auto *pause_label = lv_label_create(pause); if (font) lv_obj_set_style_text_font(pause_label, font, 0);
+      lv_label_set_text(pause_label, "Пауза / продолжить"); lv_obj_center(pause_label);
+      auto *stop = lv_button_create(list);
+      lv_obj_set_width(stop, lv_pct(100)); lv_obj_set_height(stop, 48);
+      lv_obj_add_event_cb(stop, player_control_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(2)));
+      auto *stop_label = lv_label_create(stop); if (font) lv_obj_set_style_text_font(stop_label, font, 0);
+      lv_label_set_text(stop_label, "Остановить"); lv_obj_center(stop_label);
+    }
+  }
 }
 inline void player_control_clicked(lv_event_t *event) {
   if (selected_player.empty() || !runtime_tiles::fresh()) {
@@ -315,6 +337,7 @@ inline void render_detail() {
 }
 inline void render_playable() {
   viewing_detail = true;
+  player_selection_label = nullptr;
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
@@ -347,7 +370,7 @@ inline void render_playable() {
     }
     if (player_entities.empty()) label(list, "Добавьте media_player в список сущностей панели", 4, 0, w - 48, 44);
     if (!selected_player.empty()) {
-      label(list, ("Выбран: " + selected_player).c_str(), 4, 0, w - 48, 30);
+      player_selection_label = label(list, ("Выбран: " + selected_player).c_str(), 4, 0, w - 48, 30);
       auto *pause = lv_button_create(list);
       lv_obj_set_width(pause, lv_pct(100)); lv_obj_set_height(pause, 48);
       lv_obj_add_event_cb(pause, player_control_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(1)));
