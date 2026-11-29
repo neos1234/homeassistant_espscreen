@@ -22,6 +22,7 @@ class FilmixPlugin : public Component, public tessera::Plugin {
   std::vector<std::string> players_;
   bool states_requested_ = false;
   uint32_t last_states_request_ms_ = 0;
+  uint32_t states_request_id_ = 0;
 };
 
 }  // namespace esphome::filmix_plugin
