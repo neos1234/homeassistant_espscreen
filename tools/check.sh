@@ -112,7 +112,7 @@ run() {
   if ((status != 0)); then
     printf 'FAIL%s (%ss)\n' "$detail" $((SECONDS - start))
     # The last 200 lines, each cut at 1000 characters: an assertion can quote a whole header.
-    tail -n 200 "$log" | awk '{ if (length($0) > 1000) $0 = substr($0, 1, 1000) " ..."; print "    | " $0 }'
+    tail -n 1000 "$log" | awk '{ if (length($0) > 1000) $0 = substr($0, 1, 1000) " ..."; print "    | " $0 }'
     failed+=("$name")
     last_ok=0
   elif [[ -s $WORK/warn ]]; then
