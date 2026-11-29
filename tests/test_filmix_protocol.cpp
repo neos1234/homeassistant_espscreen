@@ -24,5 +24,14 @@ int main() {
   assert(decoded=="https://cdn.example/movie.mp4");
   assert(!decode_hash2("#2not-valid",decoded,error));
   assert(!decode_hash2("plain",decoded,error));
+  CookieJar jar;
+  assert(jar.store_set_cookie("PHPSESSID=abc123; Path=/; HttpOnly; Secure"));
+  assert(jar.store_set_cookie("user=logged; Path=/"));
+  assert(jar.store_set_cookie("PHPSESSID=def456; Path=/"));
+  assert(jar.header()=="PHPSESSID=def456; user=logged");
+  assert(!jar.store_set_cookie("bad cookie"));
+  assert(form_encode("login name+1")=="login+name%2B1");
+  jar.clear();
+  assert(jar.empty());
   return 0;
 }
