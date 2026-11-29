@@ -135,7 +135,7 @@ class CookieJar {
     const std::string value=detail::trim(pair.substr(eq+1));
     if(name.empty() || name.find_first_of(" \t\r\n;=,")!=std::string::npos ||
        value.find_first_of("\r\n;")!=std::string::npos) return false;
-    for(auto &item:cookies_) if(item.first==name){item.second=value;return true;}
+    for(auto &item:cookies_) if(item.first==name){ if(!item.second.empty()){ volatile char *p=&item.second[0]; for(size_t i=0;i<item.second.size();++i)p[i]=0; } item.second=value;return true; }
     if(cookies_.size()>=16) return false;
     cookies_.push_back({name,value});return true;
   }
@@ -150,6 +150,14 @@ class CookieJar {
   std::vector<std::pair<std::string,std::string>> cookies_;
 };
 
+inline void form_encode_into(std::string &out, const std::string &value) {
+  static constexpr char hex[]="0123456789ABCDEF";
+  for(unsigned char c:value) {
+    if((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='_'||c=='.'||c=='*') out.push_back(char(c));
+    else if(c==' ') out.push_back('+');
+    else {out.push_back('%');out.push_back(hex[c>>4]);out.push_back(hex[c&15]);}
+  }
+}
 inline std::string form_encode(const std::string &value) {
   static constexpr char hex[]="0123456789ABCDEF";
   std::string out;out.reserve(value.size());
