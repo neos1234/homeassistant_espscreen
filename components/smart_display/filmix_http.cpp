@@ -44,7 +44,8 @@ void erase_secret(std::string &value) {
 bool HttpTransport::begin(const HttpRequest &request) {
   if (request.url.rfind("https://", 0) != 0 || request.url.size() > MAX_REQUEST_URL ||
       request.body.size() > MAX_REQUEST_BODY || request.cookie.size() > MAX_REQUEST_COOKIE ||
-      request.referer.size() > MAX_REQUEST_URL || request.content_type.size() > 128 ||
+      request.referer.size() > MAX_REQUEST_URL || request.content_type.size() > 128 || request.origin.size() > MAX_REQUEST_URL ||
+      request.user_agent.size() > 256 || request.accept.size() > 256 || request.x_requested_with.size() > 64 ||
       request.url.find_first_of("\r\n") != std::string::npos ||
       (request.method != "GET" && request.method != "POST") ||
       (request.method == "GET" && !request.body.empty())) return false;
@@ -53,7 +54,11 @@ bool HttpTransport::begin(const HttpRequest &request) {
       (request.referer.empty() || !detail::same_origin(request.referer, request.url))) return false;
   if (request.cookie.find_first_of("\r\n") != std::string::npos ||
       request.referer.find_first_of("\r\n") != std::string::npos ||
-      request.content_type.find_first_of("\r\n") != std::string::npos) return false;
+      request.content_type.find_first_of("\r\n") != std::string::npos ||
+      request.origin.find_first_of("\r\n") != std::string::npos ||
+      request.user_agent.find_first_of("\r\n") != std::string::npos ||
+      request.accept.find_first_of("\r\n") != std::string::npos ||
+      request.x_requested_with.find_first_of("\r\n") != std::string::npos) return false;
   {
     std::lock_guard<std::mutex> guard(transport_mutex);
     if (busy_) return false;
@@ -155,6 +160,11 @@ void HttpTransport::run() {
         esp_http_client_set_header(client, "Referer", request.referer.c_str());
       if (!request.content_type.empty())
         esp_http_client_set_header(client, "Content-Type", request.content_type.c_str());
+      if (!request.origin.empty()) esp_http_client_set_header(client, "Origin", request.origin.c_str());
+      if (!request.user_agent.empty()) esp_http_client_set_header(client, "User-Agent", request.user_agent.c_str());
+      if (!request.accept.empty()) esp_http_client_set_header(client, "Accept", request.accept.c_str());
+      if (!request.x_requested_with.empty())
+        esp_http_client_set_header(client, "X-Requested-With", request.x_requested_with.c_str());
       if (request.method == "POST")
         esp_http_client_set_post_field(client, request.body.data(), request.body.size());
       const esp_err_t err = esp_http_client_perform(client);
