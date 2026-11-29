@@ -309,7 +309,8 @@ inline void update_results() {
   }
   last_result_count = items.size();
   if (status) {
-    if (!client.error().empty()) lv_label_set_text(status, client.error().c_str());\n    else if (items.empty()) lv_label_set_text(status, "Ничего не найдено");
+    if (!client.error().empty()) lv_label_set_text(status, client.error().c_str());
+    else if (items.empty()) lv_label_set_text(status, "Ничего не найдено");
     else {
       std::string msg = "Найдено: " + std::to_string(items.size());
       lv_label_set_text(status, msg.c_str());
