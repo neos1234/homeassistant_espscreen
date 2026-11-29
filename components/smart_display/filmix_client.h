@@ -171,7 +171,8 @@ class WebsiteClient {
   void clear_session() { cookies_.clear(); wipe_credentials(); }
   void fail(const std::string &why) { error_ = why; state_ = State::ERROR; }
   void store_cookies(HttpResponse &r) {
-    for (auto &h : r.headers) if (h.first == "set-cookie") { cookies_.store_set_cookie(h.second); wipe(h.second); }\n  }
+    for (auto &h : r.headers) if (h.first == "set-cookie") { cookies_.store_set_cookie(h.second); wipe(h.second); }
+  }
   static std::string strip_tags(const std::string &s) {
     std::string out; bool tag=false;
     for(char c:s){ if(c=='<') tag=true; else if(c=='>') tag=false; else if(!tag) out.push_back(c); }
