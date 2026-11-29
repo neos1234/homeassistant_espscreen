@@ -301,8 +301,9 @@ class WebsiteClient {
       const char quote=html[p++]; if(quote!='\'' && quote!='"') continue;
       const size_t end=html.find(quote,p); if(end==std::string::npos) break;
       const std::string url=html.substr(p,end-p); p=end+1;
-      const bool film=url.find("/film/")!=std::string::npos, series=url.find("/seria/")!=std::string::npos;
-      if(!film && !series) continue;
+      const bool film = url.find("/film/") != std::string::npos || url.find("/multfilm/") != std::string::npos;
+      const bool series = url.find("/seria/") != std::string::npos || url.find("/multser/") != std::string::npos;
+      if (!film && !series) continue;
       const size_t slash=url.find_last_of('/');
       if(slash==std::string::npos) continue;
       // Filmix post URLs end in /<numeric-id>-<slug>.html; the ID is not a bare final path segment.
