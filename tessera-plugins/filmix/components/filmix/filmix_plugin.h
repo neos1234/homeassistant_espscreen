@@ -16,6 +16,7 @@ class FilmixPlugin : public Component, public tessera::Plugin {
   const std::vector<std::string> &players() const { return players_; }
   bool play(const std::string &entity, const std::string &url);
   bool control(const std::string &entity, bool stop);
+  bool settings(tessera::SettingsPage &page) override;
  private:
   filmix::WebsiteClient client_;
   std::vector<std::string> players_;
