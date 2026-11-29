@@ -64,6 +64,7 @@ inline void make_root() {
   lv_obj_set_style_bg_color(root, theme::color(theme::PAGE), 0);
   lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
   lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);
 }
 inline void render_login();
 inline void render_catalog();
@@ -89,6 +90,7 @@ inline void search_clicked(lv_event_t *) {
   search_pending = true;
   if (status) lv_label_set_text(status, "Ищем на Filmix…");
 }
+inline void close_clicked(lv_event_t *) { clear_page(); }
 inline void logout_clicked(lv_event_t *) {
   client.logout();
   search_pending = false;
@@ -97,7 +99,8 @@ inline void logout_clicked(lv_event_t *) {
 inline void render_login() {
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
-  label(root, "Filmix", 20, 18, w - 40, 42);
+  label(root, "Filmix", 20, 18, w - 120, 42);
+  button(root, "×", w - 72, 12, 52, 44, close_clicked);
   label(root, "Вход в аккаунт", 20, 62, w - 40, 28);
   username = lv_textarea_create(root);
   lv_obj_set_pos(username, 20, 112);
@@ -124,7 +127,8 @@ inline void render_catalog() {
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
-  label(root, "Каталог Filmix", 16, 12, w - 32, 38);
+  label(root, "Каталог Filmix", 16, 12, w - 120, 38);
+  button(root, "×", w - 68, 8, 52, 42, close_clicked);
   query = lv_textarea_create(root);
   lv_obj_set_pos(query, 16, 58);
   lv_obj_set_size(query, w - 112, 50);
@@ -154,7 +158,7 @@ inline void update_results() {
   lv_obj_clean(results);
   const auto &items = client.results();
   for (const auto &item : items) {
-    auto *row = lv_button_create(results);
+    auto *row = lv_obj_create(results);
     lv_obj_set_width(row, lv_pct(100));
     lv_obj_set_height(row, 58);
     lv_obj_set_style_bg_color(row, theme::color(theme::CARD), 0);
@@ -176,10 +180,10 @@ inline void update_results() {
   }
 }
 inline void tick(uint32_t) {
-  if (!root) return;
   const auto before = client.state();
   client.poll();
   const auto after = client.state();
+  if (!root) return;
   if (after == filmix::WebsiteClient::State::READY && before == filmix::WebsiteClient::State::AUTHENTICATING) {
     search_pending = false;
     render_catalog();
@@ -193,7 +197,10 @@ inline void tick(uint32_t) {
 }
 inline void open() {
   if (client.authorized()) render_catalog();
-  else render_login();
+  else {
+    render_login();
+    if (client.busy() && status) lv_label_set_text(status, "Подключение к Filmix…");
+  }
 }
 inline bool away() { return root != nullptr; }
 inline bool keeps_settings_closed() { return root != nullptr; }
