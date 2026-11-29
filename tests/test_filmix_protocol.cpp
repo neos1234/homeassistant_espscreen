@@ -1,5 +1,5 @@
 // Pure tests for the Filmix website player payload parser.
-#include "../components/smart_display/filmix_protocol.h"
+#include "../tessera-plugins/filmix/components/filmix/filmix_protocol.h"
 #include <cassert>
 #include <string>
 
