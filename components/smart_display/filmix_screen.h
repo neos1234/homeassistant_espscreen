@@ -262,10 +262,10 @@ inline void player_clicked(lv_event_t *event) {
     return;
   }
   selected_player = player_entities[index];
-  runtime_tiles::action("media_player.play_media", selected_player, "media_content_id", client.stream_url(),
-                        false, "media_content_type", "video", false);
+  const bool sent = runtime_tiles::action("media_player.play_media", selected_player, "media_content_id", client.stream_url(),
+                                               false, "media_content_type", "video", false);
   if (status) {
-    std::string msg = "Команда воспроизведения отправлена: " + selected_player;
+    std::string msg = sent ? "Команда отправлена: " + selected_player : "Не удалось отправить команду в Home Assistant";
     lv_label_set_text(status, msg.c_str());
   }
 }
