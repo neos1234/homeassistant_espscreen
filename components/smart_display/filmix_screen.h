@@ -266,12 +266,6 @@ inline void open() {
 }
 inline bool away() { return root != nullptr; }
 inline bool keeps_settings_closed() { return root != nullptr; }
-inline bool registered = [] {
-  screen_hooks::tick().push_back(tick);
-  screen_hooks::away().push_back(away);
-  screen_hooks::keeps_settings_closed().push_back(keeps_settings_closed);
-  screen_hooks::cards_closed().push_back([] { if (root) clear_page(); });
-  return true;
-}();
+
 }  // namespace filmix_screen
 #endif
