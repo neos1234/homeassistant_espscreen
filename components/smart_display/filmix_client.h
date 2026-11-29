@@ -144,7 +144,7 @@ class WebsiteClient {
       std::string location;
       for (const auto &header : response.headers) if (header.first == "location") { location = header.second; break; }
       if (location.empty() || ++redirects_ > 3) { fail("Слишком много перенаправлений"); return; }
-      if (location[0] == '/') location = std::string(base_) + location;
+      if (location[0] == '/') location = detail::origin(current_url_) + location;
       if (!detail::same_origin(current_url_, location)) { fail("Отклонено перенаправление на другой сайт"); return; }
       HttpRequest follow;
       follow.url = location;
