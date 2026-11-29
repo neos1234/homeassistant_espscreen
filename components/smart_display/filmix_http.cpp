@@ -1,3 +1,4 @@
+#ifdef USE_ESP32
 #include "filmix_http.h"
 #include "filmix_protocol.h"
 
@@ -161,3 +162,5 @@ void HttpTransport::run() {
   }
 }
 }  // namespace filmix
+
+#endif  // USE_ESP32
