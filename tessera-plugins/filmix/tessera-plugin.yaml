@@ -14,4 +14,4 @@ permissions:
     - media_player.media_stop
 cards:
   - id: main
-    name: Filmix
+    name: card_main
