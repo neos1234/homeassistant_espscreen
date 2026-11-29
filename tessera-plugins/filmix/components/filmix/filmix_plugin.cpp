@@ -1,6 +1,6 @@
 #include "filmix_plugin.h"
-#include "keyboard_lvgl.h"
-#include "calendar_paint.h"
+#include "esphome/components/smart_display/keyboard_lvgl.h"
+#include "esphome/components/smart_display/calendar_paint.h"
 #include <algorithm>
 #include <memory>
 #include <string>
