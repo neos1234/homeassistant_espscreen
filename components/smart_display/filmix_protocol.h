@@ -105,7 +105,6 @@ inline std::vector<QualityLink> parse_quality_links(const std::string &field) {
  * A deliberately small in-RAM cookie jar for the single Filmix website origin.
  * Cookies are never persisted and callers must never log this object or its header.
  */
-namespace filmix {
 class CookieJar {
  public:
   bool store_set_cookie(const std::string &line) {
@@ -142,5 +141,4 @@ inline std::string form_encode(const std::string &value) {
   }
   return out;
 }
-} // namespace filmix
 } // namespace filmix
