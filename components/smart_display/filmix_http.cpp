@@ -38,7 +38,7 @@ bool HttpTransport::begin(const HttpRequest &request) {
   if (request.url.rfind("https://", 0) != 0 || request.url.size() > MAX_REQUEST_URL ||
       request.body.size() > MAX_REQUEST_BODY || request.cookie.size() > MAX_REQUEST_COOKIE ||
       request.referer.size() > MAX_REQUEST_URL || request.content_type.size() > 128 ||
-      request.url.find_first_of("\\r\\n") != std::string::npos ||
+      request.url.find_first_of("\r\n") != std::string::npos ||
       (request.method != "GET" && request.method != "POST") ||
       (request.method == "GET" && !request.body.empty())) return false;
   // A session cookie is sent only to the same origin as its page/API Referer.
