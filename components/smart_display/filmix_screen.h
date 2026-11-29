@@ -221,6 +221,7 @@ inline void render_catalog() {
   lv_obj_align(language_button, LV_ALIGN_BOTTOM_LEFT, 12, -274);
   lv_obj_add_event_cb(language_button, toggle_language, LV_EVENT_CLICKED, nullptr);
   auto *language_label = lv_label_create(language_button);
+  if (font) lv_obj_set_style_text_font(language_label, font, 0);
   lv_label_set_text(language_label, "RU");
   lv_obj_center(language_label);
   lv_obj_add_flag(language_button, LV_OBJ_FLAG_HIDDEN);
