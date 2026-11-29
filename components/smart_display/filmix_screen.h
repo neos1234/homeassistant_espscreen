@@ -139,7 +139,7 @@ inline void search_clicked(lv_event_t *) {
   search_pending = true;
   if (status) lv_label_set_text(status, "Ищем на Filmix…");
 }
-inline void close_clicked(lv_event_t *) { clear_page(); }
+inline void close_clicked(lv_event_t *) { if (client.state() == filmix::WebsiteClient::State::DETAIL || client.state() == filmix::WebsiteClient::State::PLAYABLE || client.state() == filmix::WebsiteClient::State::MANIFEST) render_catalog(); else clear_page(); }
 inline void logout_clicked(lv_event_t *) {
   client.logout();
   search_pending = false;
@@ -217,22 +217,87 @@ inline void render_catalog() {
   lv_obj_center(language_label);
   lv_obj_add_flag(language_button, LV_OBJ_FLAG_HIDDEN);
 }
+inline void render_detail();
+inline void render_playable();
+inline void open_result_clicked(lv_event_t *event) {
+  const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
+  if (index >= client.results().size()) return;
+  if (client.open_item(client.results()[index]) && status) lv_label_set_text(status, "Загружаем карточку и озвучки…");
+}
+inline void translation_clicked(lv_event_t *event) {
+  const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
+  if (!client.select_translation(index)) { if (status) lv_label_set_text(status, client.error().c_str()); return; }
+  if (client.state() == filmix::WebsiteClient::State::PLAYABLE) render_playable();
+  else if (status) lv_label_set_text(status, "Загружаем варианты качества…");
+}
+inline void entry_clicked(lv_event_t *event) {
+  const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
+  if (client.select_entry(index)) render_playable();
+}
+inline void quality_clicked(lv_event_t *event) {
+  const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
+  if (!client.select_quality(index)) return;
+  if (status) {
+    std::string url = "Ссылка потока:\n" + client.stream_url();
+    lv_label_set_text(status, url.c_str());
+  }
+}
+inline lv_obj_t *action_row(lv_obj_t *parent, const std::string &caption, size_t index, lv_event_cb_t callback) {
+  auto *row = lv_button_create(parent);
+  lv_obj_set_width(row, lv_pct(100)); lv_obj_set_height(row, 58);
+  lv_obj_set_style_bg_color(row, theme::color(theme::CARD), 0);
+  lv_obj_set_style_border_color(row, theme::color(theme::LINE), 0);
+  lv_obj_add_event_cb(row, callback, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(index)));
+  auto *name = lv_label_create(row);
+  if (font) lv_obj_set_style_text_font(name, font, 0);
+  lv_label_set_text(name, caption.c_str()); lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+  lv_obj_set_width(name, lv_pct(94)); lv_obj_center(name);
+  return row;
+}
+inline void render_detail() {
+  make_root();
+  const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
+  const int h = lv_display_get_vertical_resolution(lv_display_get_default());
+  button(root, "‹ Каталог", 12, 10, 112, 42, close_clicked);
+  label(root, client.selected_item().title.c_str(), 16, 62, w - 32, 54);
+  status = label(root, "Выберите озвучку", 16, 120, w - 32, 34);
+  auto *list = lv_obj_create(root); lv_obj_set_pos(list, 12, 160); lv_obj_set_size(list, w - 24, h - 172);
+  lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0); lv_obj_set_style_border_width(list, 0, 0);
+  lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN); lv_obj_set_style_pad_row(list, 8, 0);
+  lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
+  const auto &translations = client.player_info().translations;
+  for (size_t i = 0; i < translations.size(); ++i) action_row(list, translations[i].name, i, translation_clicked);
+}
+inline void render_playable() {
+  make_root();
+  const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
+  const int h = lv_display_get_vertical_resolution(lv_display_get_default());
+  button(root, "‹ Озвучки", 12, 10, 112, 42, close_clicked);
+  label(root, client.selected_item().title.c_str(), 16, 58, w - 32, 48);
+  status = label(root, client.stream_url().empty() ? "Выберите серию и качество" : client.stream_url().c_str(), 16, 108, w - 32, 78);
+  auto *list = lv_obj_create(root); lv_obj_set_pos(list, 12, 192); lv_obj_set_size(list, w - 24, h - 204);
+  lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0); lv_obj_set_style_border_width(list, 0, 0);
+  lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN); lv_obj_set_style_pad_row(list, 6, 0);
+  lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
+  const auto &entries = client.playlist();
+  if (entries.size() > 1 || client.selected_item().series) {
+    for (size_t i = 0; i < entries.size(); ++i) action_row(list, entries[i].title, i, entry_clicked);
+  }
+  if (client.selected_entry() < entries.size()) {
+    const auto &qualities = entries[client.selected_entry()].qualities;
+    for (size_t i = 0; i < qualities.size(); ++i) {
+      action_row(list, std::to_string(qualities[i].height) + "p", i, quality_clicked);
+    }
+  }
+}
 inline void update_results() {
   if (!results) return;
   lv_obj_clean(results);
   const auto &items = client.results();
   for (const auto &item : items) {
-    auto *row = lv_obj_create(results);
-    lv_obj_set_width(row, lv_pct(100));
-    lv_obj_set_height(row, 58);
-    lv_obj_set_style_bg_color(row, theme::color(theme::CARD), 0);
-    lv_obj_set_style_border_color(row, theme::color(theme::LINE), 0);
-    auto *name = lv_label_create(row);
+    const size_t index = static_cast<size_t>(&item - items.data());
     std::string title = item.title + (item.series ? "  ·  Сериал" : "  ·  Фильм");
-    lv_label_set_text(name, title.c_str());
-    lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(name, lv_pct(94));
-    lv_obj_center(name);
+    action_row(results, title, index, open_result_clicked);
   }
   last_result_count = items.size();
   if (status) {
@@ -256,6 +321,10 @@ inline void tick(uint32_t) {
   } else if (after == filmix::WebsiteClient::State::READY && before == filmix::WebsiteClient::State::SEARCHING) {
     search_pending = false;
     update_results();
+  } else if (after == filmix::WebsiteClient::State::DETAIL && before == filmix::WebsiteClient::State::PLAYER_DATA) {
+    render_detail();
+  } else if (after == filmix::WebsiteClient::State::PLAYABLE && before == filmix::WebsiteClient::State::MANIFEST) {
+    render_playable();
   } else if (after == filmix::WebsiteClient::State::ERROR && status) {
     lv_label_set_text(status, client.error().c_str());
   }
