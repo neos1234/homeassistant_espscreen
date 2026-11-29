@@ -102,7 +102,7 @@ class WebsiteClient {
     req.url = base_ + "/";
     current_url_ = req.url;
     req.method = "POST";
-    req.body = "do=search&subaction=search&story=" + form_encode(query);
+    req.body = "do=search&simple=1&subaction=search&story=" + form_encode(query);
     req.cookie = cookies_.header();
     req.referer = base_ + "/";
     req.origin = base_;
