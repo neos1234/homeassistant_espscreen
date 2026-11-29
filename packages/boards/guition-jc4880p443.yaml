@@ -70,33 +70,9 @@ substitutions:
   # and has no reset or power-down pin; a camera plugin drives it (screen_camera), as Guition's own camera example for the JC4880P443C sets it (SCCB on GPIO7 and GPIO8).
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
-  # Filmix is a panel-local website client; this row opens its native login/catalogue screen.
-  BOOT_BOARD_SETTINGS: |-
-    static const settings_screen::Own filmix_settings_row = [] {
-      settings_screen::Own own;
-      own.words = "Filmix";
-      filmix_screen::font = id(sublabel_big)->get_lv_font();
-      own.run = [](void *) { filmix_screen::open(); };
-      return own;
-    }();
-    settings_screen::Row filmix_row{};
-    filmix_row.kind = settings_screen::Kind::action;
-    filmix_row.own = &filmix_settings_row;
-    settings_screen::board_rows.push_back(filmix_row);
-    screen_hooks::tick().push_back(filmix_screen::tick);
-    screen_hooks::away().push_back(filmix_screen::away);
-    screen_hooks::keeps_settings_closed().push_back(filmix_screen::keeps_settings_closed);
-    screen_hooks::cards_closed().push_back([] { if (filmix_screen::root) filmix_screen::clear_page(); });
-
-# ============================================================
-# No need to edit below this line.
-# ============================================================
-
 esphome:
   # The native Filmix screen is referenced by BOOT_BOARD_SETTINGS in the generated main translation unit.
   # This board-only include keeps the UI out of unrelated boards.
-  includes:
-    - <esphome/components/smart_display/filmix_screen.h>
   # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its audio (the
   # speaker_source media player, the resamplers) is built and tried on 2026.9.0, as on the other boards with a speaker.
   # A board file's min_version wins over the core's.
