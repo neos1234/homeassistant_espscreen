@@ -274,7 +274,8 @@ inline void player_control_clicked(lv_event_t *event) {
     if (status) lv_label_set_text(status, "Проигрыватель недоступен");
     return;
   }
-  const char *service = static_cast<const char *>(lv_event_get_user_data(event));
+  const intptr_t command = reinterpret_cast<intptr_t>(lv_event_get_user_data(event));
+  const char *service = command == 1 ? "media_play_pause" : command == 2 ? "media_stop" : nullptr;
   if (!service) return;
   runtime_tiles::action(std::string("media_player.") + service, selected_player, "", "", false, "", "", false);
   if (status) lv_label_set_text(status, "Команда отправлена");
@@ -349,12 +350,12 @@ inline void render_playable() {
       label(list, ("Выбран: " + selected_player).c_str(), 4, 0, w - 48, 30);
       auto *pause = lv_button_create(list);
       lv_obj_set_width(pause, lv_pct(100)); lv_obj_set_height(pause, 48);
-      lv_obj_add_event_cb(pause, player_control_clicked, LV_EVENT_CLICKED, (void *)"media_play_pause");
+      lv_obj_add_event_cb(pause, player_control_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(1)));
       auto *pause_label = lv_label_create(pause); if (font) lv_obj_set_style_text_font(pause_label, font, 0);
       lv_label_set_text(pause_label, "Пауза / продолжить"); lv_obj_center(pause_label);
       auto *stop = lv_button_create(list);
       lv_obj_set_width(stop, lv_pct(100)); lv_obj_set_height(stop, 48);
-      lv_obj_add_event_cb(stop, player_control_clicked, LV_EVENT_CLICKED, (void *)"media_stop");
+      lv_obj_add_event_cb(stop, player_control_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(2)));
       auto *stop_label = lv_label_create(stop); if (font) lv_obj_set_style_text_font(stop_label, font, 0);
       lv_label_set_text(stop_label, "Остановить"); lv_obj_center(stop_label);
     }
