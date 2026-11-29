@@ -79,6 +79,18 @@ inline void login_clicked(lv_event_t *) {
   }
   if (status) lv_label_set_text(status, "Подключение к Filmix…");
 }
+inline void browse_clicked(lv_event_t *event) {
+  const bool series = reinterpret_cast<intptr_t>(lv_event_get_user_data(event)) != 0;
+  hide_keyboard();
+  if (client.browse(series) && status) lv_label_set_text(status, series ? "Загружаем сериалы…" : "Загружаем фильмы…");
+}
+inline lv_obj_t *category_button(lv_obj_t *parent, const char *caption, int x, int y, int width, bool series) {
+  auto *b = lv_button_create(parent);
+  lv_obj_set_pos(b, x, y); lv_obj_set_size(b, width, 42);
+  lv_obj_set_style_bg_color(b, theme::color(theme::ACCENT), 0);
+  lv_obj_add_event_cb(b, browse_clicked, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(series ? 1 : 0)));
+  auto *t = lv_label_create(b); lv_label_set_text(t, caption); lv_obj_center(t); return b;
+}
 inline void search_clicked(lv_event_t *) {
   if (!query) return;
   hide_keyboard();
@@ -136,11 +148,13 @@ inline void render_catalog() {
   lv_textarea_set_placeholder_text(query, "Название фильма или сериала");
   lv_obj_add_event_cb(query, show_keyboard, LV_EVENT_FOCUSED, nullptr);
   button(root, "Найти", w - 88, 58, 72, 50, search_clicked);
-  button(root, "Выйти", w - 92, 116, 76, 40, logout_clicked);
-  status = label(root, "Введите название для поиска", 16, 118, w - 120, 40);
+  category_button(root, "Фильмы", 16, 116, 94, false);
+  category_button(root, "Сериалы", 118, 116, 94, true);
+  button(root, "Выйти", w - 92, 116, 76, 42, logout_clicked);
+  status = label(root, "Выберите раздел или введите запрос", 16, 164, w - 32, 34);
   results = lv_obj_create(root);
-  lv_obj_set_pos(results, 12, 164);
-  lv_obj_set_size(results, w - 24, h - 176);
+  lv_obj_set_pos(results, 12, 202);
+  lv_obj_set_size(results, w - 24, h - 214);
   lv_obj_set_style_bg_opa(results, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(results, 0, 0);
   lv_obj_set_style_pad_all(results, 4, 0);
@@ -187,6 +201,8 @@ inline void tick(uint32_t) {
   if (after == filmix::WebsiteClient::State::READY && before == filmix::WebsiteClient::State::AUTHENTICATING) {
     search_pending = false;
     render_catalog();
+    client.browse(false);
+    if (status) lv_label_set_text(status, "Загружаем фильмы…");
   } else if (after == filmix::WebsiteClient::State::READY && before == filmix::WebsiteClient::State::SEARCHING) {
     search_pending = false;
     update_results();
@@ -196,7 +212,10 @@ inline void tick(uint32_t) {
   last_state = after;
 }
 inline void open() {
-  if (client.authorized()) render_catalog();
+  if (client.authorized()) {
+    render_catalog();
+    if (client.results().empty() && !client.busy()) { client.browse(false); if (status) lv_label_set_text(status, "Загружаем фильмы…"); }
+  }
   else {
     render_login();
     if (client.busy() && status) lv_label_set_text(status, "Подключение к Filmix…");
