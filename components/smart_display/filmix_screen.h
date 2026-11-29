@@ -66,7 +66,8 @@ inline void show_keyboard(lv_event_t *event) {
   auto *target = lv_event_get_target(event);
   lv_keyboard_set_textarea(keyboard, target == password ? password : target == username ? username : query);
   lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_move_foreground(keyboard);\n  if (is_query && language_button) lv_obj_move_foreground(language_button);
+  lv_obj_move_foreground(keyboard);
+  if (is_query && language_button) lv_obj_move_foreground(language_button);
 }
 inline void clear_page() {
   if (root) { lv_obj_delete(root); root = nullptr; }
@@ -93,7 +94,9 @@ inline void login_clicked(lv_event_t *) {
   std::string user = lv_textarea_get_text(username);
   std::string pass = lv_textarea_get_text(password);
   hide_keyboard();
-  const bool started = client.login(std::move(user), std::move(pass));\n  lv_textarea_set_text(password, "");\n  if (!started) {
+  const bool started = client.login(std::move(user), std::move(pass));
+  lv_textarea_set_text(password, "");
+  if (!started) {
     if (status) lv_label_set_text(status, "Не удалось начать вход");
     return;
   }
