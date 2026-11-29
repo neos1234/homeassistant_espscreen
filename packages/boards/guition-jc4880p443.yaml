@@ -1,4 +1,4 @@
-# ESP Screens - Guition JC4880P443 board, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
+# ESP Screens - Guition JC4880P443 board with the separately registered Filmix plugin, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
 # capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
 #
 # 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid: 3 x 3 lying down and
