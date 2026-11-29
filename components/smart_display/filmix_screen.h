@@ -122,6 +122,7 @@ inline void login_clicked(lv_event_t *) {
   if (status) lv_label_set_text(status, "Подключение к Filmix…");
 }
 inline void browse_clicked(lv_event_t *event) {
+  opening_item = false;
   const bool series = reinterpret_cast<intptr_t>(lv_event_get_user_data(event)) != 0;
   hide_keyboard();
   if (client.browse(series) && status) lv_label_set_text(status, series ? "Загружаем сериалы…" : "Загружаем фильмы…");
@@ -134,6 +135,7 @@ inline lv_obj_t *category_button(lv_obj_t *parent, const char *caption, int x, i
   auto *t = lv_label_create(b); if (font) lv_obj_set_style_text_font(t, font, 0); lv_label_set_text(t, caption); lv_obj_center(t); return b;
 }
 inline void search_clicked(lv_event_t *) {
+  opening_item = false;
   if (!query) return;
   hide_keyboard();
   const std::string text = lv_textarea_get_text(query);
