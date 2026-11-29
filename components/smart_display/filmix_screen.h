@@ -10,6 +10,7 @@
 
 namespace filmix_screen {
 inline filmix::WebsiteClient client;
+inline const lv_font_t *font = nullptr;
 inline lv_obj_t *root = nullptr, *username = nullptr, *password = nullptr, *query = nullptr;
 inline lv_obj_t *keyboard = nullptr, *status = nullptr, *results = nullptr;
 inline bool search_pending = false;\ninline bool keyboard_russian = true;
@@ -41,6 +42,7 @@ inline lv_obj_t *label(lv_obj_t *parent, const char *value, int x, int y, int wi
   lv_obj_set_pos(o, x, y);
   lv_obj_set_size(o, width, height);
   lv_obj_set_style_text_color(o, theme::color(theme::INK), 0);
+  if (font) lv_obj_set_style_text_font(o, font, 0);
 
   lv_label_set_long_mode(o, LV_LABEL_LONG_DOT);
   return o;
@@ -53,6 +55,7 @@ inline lv_obj_t *button(lv_obj_t *parent, const char *caption, int x, int y, int
   lv_obj_set_style_bg_color(b, theme::color(theme::ACCENT), 0);
   lv_obj_add_event_cb(b, callback, LV_EVENT_CLICKED, nullptr);
   auto *t = lv_label_create(b);
+  if (font) lv_obj_set_style_text_font(t, font, 0);
   lv_label_set_text(t, caption);
   lv_obj_center(t);
   return b;
@@ -152,12 +155,14 @@ inline void render_login() {
   lv_obj_set_pos(username, 20, 112);
   lv_obj_set_size(username, w - 40, 52);
   lv_textarea_set_one_line(username, true);
+  if (font) lv_obj_set_style_text_font(username, font, LV_PART_MAIN);
   lv_textarea_set_placeholder_text(username, "Логин Filmix");
   lv_obj_add_event_cb(username, show_keyboard, LV_EVENT_FOCUSED, nullptr);
   password = lv_textarea_create(root);
   lv_obj_set_pos(password, 20, 174);
   lv_obj_set_size(password, w - 40, 52);
   lv_textarea_set_one_line(password, true);
+  if (font) lv_obj_set_style_text_font(password, font, LV_PART_MAIN);
   lv_textarea_set_password_mode(password, true);
   lv_textarea_set_placeholder_text(password, "Пароль Filmix");
   lv_obj_add_event_cb(password, show_keyboard, LV_EVENT_FOCUSED, nullptr);
@@ -168,6 +173,7 @@ inline void render_login() {
   lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
   lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
   lv_keyboard_set_mode(keyboard, LV_KEYBOARD_MODE_TEXT_LOWER);
+  if (font) lv_obj_set_style_text_font(keyboard, font, LV_PART_ITEMS);
 }
 inline void render_catalog() {
   make_root();
@@ -179,6 +185,7 @@ inline void render_catalog() {
   lv_obj_set_pos(query, 16, 58);
   lv_obj_set_size(query, w - 112, 50);
   lv_textarea_set_one_line(query, true);
+  if (font) lv_obj_set_style_text_font(query, font, LV_PART_MAIN);
   lv_textarea_set_placeholder_text(query, "Название фильма или сериала");
   lv_obj_add_event_cb(query, show_keyboard, LV_EVENT_FOCUSED, nullptr);
   button(root, "Найти", w - 88, 58, 72, 50, search_clicked);
@@ -258,6 +265,7 @@ inline void open() {
   if (client.authorized()) {
     render_catalog();
     if (client.results().empty() && !client.busy()) { client.browse(false); if (status) lv_label_set_text(status, "Загружаем фильмы…"); }
+    else if (!client.results().empty()) update_results();
   }
   else {
     render_login();
