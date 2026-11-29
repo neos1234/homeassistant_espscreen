@@ -13,7 +13,8 @@ inline filmix::WebsiteClient client;
 inline const lv_font_t *font = nullptr;
 inline lv_obj_t *root = nullptr, *username = nullptr, *password = nullptr, *query = nullptr;
 inline lv_obj_t *keyboard = nullptr, *status = nullptr, *results = nullptr;
-inline bool search_pending = false;\ninline bool keyboard_russian = true;
+inline bool search_pending = false;
+inline bool keyboard_russian = true;
 inline lv_obj_t *language_button = nullptr;
 inline const char *RU_KEYMAP[] = {
   "й","ц","у","к","е","н","г","ш","щ","з","х","ъ",LV_SYMBOL_BACKSPACE,"\n",
@@ -103,6 +104,7 @@ inline void make_root() {
 }
 inline void render_login();
 inline void render_catalog();
+inline void render_detail();
 inline void login_clicked(lv_event_t *) {
   if (!username || !password) return;
   std::string user = lv_textarea_get_text(username);
