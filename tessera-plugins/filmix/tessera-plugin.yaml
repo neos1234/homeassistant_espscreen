@@ -3,6 +3,8 @@ version: 0.1.0
 api: "0.29"
 icon: movie-open
 topics: [media]
+attributes: [cloud]
+privacy: https://github.com/neos1234/homeassistant_espscreen/blob/feature/panel-native-filmix/tessera-plugins/filmix/README.md#privacy
 maintainer: neos1234
 license: MIT
 permissions:
