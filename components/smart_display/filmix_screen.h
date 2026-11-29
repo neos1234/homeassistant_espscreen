@@ -139,7 +139,13 @@ inline void search_clicked(lv_event_t *) {
   search_pending = true;
   if (status) lv_label_set_text(status, "Ищем на Filmix…");
 }
-inline void close_clicked(lv_event_t *) { if (client.state() == filmix::WebsiteClient::State::DETAIL || client.state() == filmix::WebsiteClient::State::PLAYABLE || client.state() == filmix::WebsiteClient::State::MANIFEST) render_catalog(); else clear_page(); }
+inline void update_results();
+inline void close_clicked(lv_event_t *) {
+  if (client.state() == filmix::WebsiteClient::State::DETAIL || client.state() == filmix::WebsiteClient::State::PLAYABLE || client.state() == filmix::WebsiteClient::State::MANIFEST) {
+    render_catalog(); update_results();
+  } else clear_page();
+}
+inline void back_to_detail(lv_event_t *) { render_detail(); }
 inline void logout_clicked(lv_event_t *) {
   client.logout();
   search_pending = false;
@@ -272,7 +278,7 @@ inline void render_playable() {
   make_root();
   const int w = lv_display_get_horizontal_resolution(lv_display_get_default());
   const int h = lv_display_get_vertical_resolution(lv_display_get_default());
-  button(root, "‹ Озвучки", 12, 10, 112, 42, close_clicked);
+  button(root, "‹ Озвучки", 12, 10, 112, 42, back_to_detail);
   label(root, client.selected_item().title.c_str(), 16, 58, w - 32, 48);
   status = label(root, client.stream_url().empty() ? "Выберите серию и качество" : client.stream_url().c_str(), 16, 108, w - 32, 78);
   auto *list = lv_obj_create(root); lv_obj_set_pos(list, 12, 192); lv_obj_set_size(list, w - 24, h - 204);
