@@ -23,6 +23,9 @@ external_components:
       path: ../tessera-plugins/filmix/components
     components: [filmix]
 
+# Build the native Filmix plugin in this board's CI profile; the plugin card is registered through Tessera.
+filmix:
+
 api:
   encryption:
     key: !secret api_encryption_key
