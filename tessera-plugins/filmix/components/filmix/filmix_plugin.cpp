@@ -123,7 +123,7 @@ class FilmixCard final : public tessera::Card {
     auto *self = d->card;
     self->selected_player_ = self->plugin_->players()[d->index];
     const bool sent = self->plugin_->play(self->selected_player_, self->plugin_->client().stream_url());
-    ui::set_text(self->status_, sent ? plugin_->text("filmix.command_sent") : plugin_->text("filmix.play_failed"));
+    ui::set_text(self->status_, sent ? self->plugin_->text("filmix.command_sent") : self->plugin_->text("filmix.play_failed"));
     self->show_receivers();
   }
   static void pause_event(lv_event_t *e) {
@@ -153,7 +153,7 @@ class FilmixCard final : public tessera::Card {
     lv_obj_add_event_cb(b, callback, LV_EVENT_CLICKED, this);
     return b;
   }
-  void clear_list() { lv_obj_clean(list_); actions_.clear(); }
+  void clear_list() { lv_obj_clean(list_); actions_.clear(); username_ = nullptr; password_ = nullptr; login_ = nullptr; query_ = nullptr; }
   void show_login() {
     clear_list(); selected_player_.clear();
     username_ = lv_textarea_create(list_);
