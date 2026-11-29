@@ -95,7 +95,7 @@ class WebsiteClient {
     if (response.status >= 300 && response.status < 400 && (state_ == State::PRIMING || state_ == State::SEARCHING)) {
       std::string location;
       for (const auto &header : response.headers) if (header.first == "location") { location = header.second; break; }
-      if (location.empty() || ++redirects_ > 3) { fail("Filmix перенаправил запрос слишком много раз"); return; }
+      if (location.empty() || ++redirects_ > 3) { fail("Слишком много перенаправлений"); return; }
       if (location[0] == '/') location = std::string(base_) + location;
       if (!detail::same_origin(base_, location)) { fail("Отклонено перенаправление на другой сайт"); return; }
       HttpRequest follow;
@@ -137,7 +137,7 @@ class WebsiteClient {
     if (state_ == State::AUTHENTICATING) {
       if (response.status < 200 || response.status >= 300 || response.body.find("AUTHORIZED") == std::string::npos) {
         clear_session();
-        fail("Filmix отклонил логин или пароль");
+        fail("Неверный логин или пароль Filmix");
         return;
       }
       state_ = State::READY;
@@ -145,7 +145,7 @@ class WebsiteClient {
       return;
     }
     if (state_ == State::SEARCHING) {
-      if (response.status < 200 || response.status >= 300) { error_ = "Filmix вернул ошибку поиска"; state_ = State::READY; return; }
+      if (response.status < 200 || response.status >= 300) { error_ = "Ошибка поиска на Filmix"; state_ = State::READY; return; }
       parse_search_results(response.body);
       state_ = State::READY;
       error_.clear();
