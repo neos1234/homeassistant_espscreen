@@ -65,6 +65,9 @@ bool HttpTransport::begin(const HttpRequest &request) {
   TaskHandle_t task = nullptr;
   if (xTaskCreate(&HttpTransport::task_entry, "filmix_https", 12288, this, 4, &task) != pdPASS) {
     std::lock_guard<std::mutex> guard(transport_mutex);
+    erase_secret(request_.body);
+    erase_secret(request_.cookie);
+    erase_secret(request_.referer);
     busy_ = false;
     response_.error = "could not start HTTPS worker";
     ready_ = true;
