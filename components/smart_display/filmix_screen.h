@@ -185,7 +185,16 @@ inline void render_catalog() {
   lv_obj_set_size(keyboard, w, 270);
   lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
   lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+  lv_keyboard_set_map(keyboard, LV_KEYBOARD_MODE_USER_1, RU_KEYMAP, RU_KEYCTRL);
   lv_keyboard_set_mode(keyboard, LV_KEYBOARD_MODE_TEXT_LOWER);
+  language_button = lv_button_create(root);
+  lv_obj_set_size(language_button, 54, 30);
+  lv_obj_align(language_button, LV_ALIGN_BOTTOM_LEFT, 12, -274);
+  lv_obj_add_event_cb(language_button, toggle_language, LV_EVENT_CLICKED, nullptr);
+  auto *language_label = lv_label_create(language_button);
+  lv_label_set_text(language_label, "RU");
+  lv_obj_center(language_label);
+  lv_obj_add_flag(language_button, LV_OBJ_FLAG_HIDDEN);
 }
 inline void update_results() {
   if (!results) return;
