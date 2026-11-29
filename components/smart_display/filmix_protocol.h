@@ -100,4 +100,47 @@ inline std::vector<QualityLink> parse_quality_links(const std::string &field) {
   std::sort(out.begin(),out.end(),[](const QualityLink&a,const QualityLink&b){return a.height<b.height;});
   return out;
 }
+
+/*
+ * A deliberately small in-RAM cookie jar for the single Filmix website origin.
+ * Cookies are never persisted and callers must never log this object or its header.
+ */
+namespace filmix {
+class CookieJar {
+ public:
+  bool store_set_cookie(const std::string &line) {
+    const size_t semi=line.find(';');
+    const std::string pair=detail::trim(line.substr(0,semi));
+    const size_t eq=pair.find('=');
+    if(eq==std::string::npos || eq==0 || pair.size()>1024) return false;
+    const std::string name=detail::trim(pair.substr(0,eq));
+    const std::string value=detail::trim(pair.substr(eq+1));
+    if(name.empty() || name.find_first_of(" \t\r\n;=,")!=std::string::npos ||
+       value.find_first_of("\r\n;")!=std::string::npos) return false;
+    for(auto &item:cookies_) if(item.first==name){item.second=value;return true;}
+    if(cookies_.size()>=16) return false;
+    cookies_.push_back({name,value});return true;
+  }
+  std::string header() const {
+    std::string out;
+    for(const auto &item:cookies_){if(!out.empty())out += "; ";out += item.first+"="+item.second;}
+    return out;
+  }
+  void clear(){cookies_.clear();}
+  bool empty() const{return cookies_.empty();}
+ private:
+  std::vector<std::pair<std::string,std::string>> cookies_;
+};
+
+inline std::string form_encode(const std::string &value) {
+  static constexpr char hex[]="0123456789ABCDEF";
+  std::string out;out.reserve(value.size());
+  for(unsigned char c:value) {
+    if((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='_'||c=='.'||c=='*') out.push_back(char(c));
+    else if(c==' ') out.push_back('+');
+    else {out.push_back('%');out.push_back(hex[c>>4]);out.push_back(hex[c&15]);}
+  }
+  return out;
+}
+} // namespace filmix
 } // namespace filmix
