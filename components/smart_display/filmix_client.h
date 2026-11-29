@@ -305,11 +305,38 @@ class WebsiteClient {
       if(!film && !series) continue;
       const size_t slash=url.find_last_of('/');
       if(slash==std::string::npos) continue;
-      SearchItem item; item.id=number_after(url,slash+1); item.series=series; item.url=url;
+      // Filmix post URLs end in /<numeric-id>-<slug>.html; the ID is not a bare final path segment.
+      const size_t path_end=url.find_first_of("?#", slash + 1);
+      const std::string tail=url.substr(slash + 1, path_end == std::string::npos ? std::string::npos : path_end - slash - 1);
+      SearchItem item; item.id=number_after(tail, 0); item.series=series; item.url=url;
       if(item.id==0) continue;
       size_t tag_end=html.find('>',end); if(tag_end==std::string::npos) continue;
       size_t close=html.find("</a",tag_end); if(close==std::string::npos) continue;
       item.title=strip_tags(html.substr(tag_end+1,close-tag_end-1));
+      // The first link in a Filmix card may be the generic "Смотреть онлайн" action.
+      // Look for the same post URL's title anchor before falling back to the URL slug.
+      if(item.title == "Смотреть онлайн" || item.title == "Смотреть") {
+        size_t next=html.find("href=", close);
+        while(next!=std::string::npos && next < close + 4096) {
+          size_t q=next+5; if(q>=html.size()) break;
+          const char quote=html[q++]; if(quote!='\\'' && quote!='\"') { next=html.find("href=",q); continue; }
+          size_t qend=html.find(quote,q); if(qend==std::string::npos) break;
+          const std::string candidate=html.substr(q,qend-q);
+          size_t candidate_end=html.find('>',qend); if(candidate_end==std::string::npos) break;
+          size_t candidate_close=html.find("</a",candidate_end); if(candidate_close==std::string::npos) break;
+          if(candidate==url) {
+            std::string title=strip_tags(html.substr(candidate_end+1,candidate_close-candidate_end-1));
+            if(!title.empty() && title!="Смотреть онлайн" && title!="Смотреть" && title.size()<=180) { item.title=title; break; }
+          }
+          next=html.find("href=",qend+1);
+        }
+      }
+      if(item.title == "Смотреть онлайн" || item.title == "Смотреть" || item.title.empty()) {
+        std::string slug=tail.substr(tail.find('-')==std::string::npos?0:tail.find('-')+1);
+        for(char &ch:slug) if(ch=='-') ch=' ';
+        const size_t dot=slug.find(".html"); if(dot!=std::string::npos) slug.resize(dot);
+        item.title=slug;
+      }
       if(item.title.empty() || item.title.size()>180) continue;
       if(std::any_of(results_.begin(),results_.end(),[&](const SearchItem &x){return x.id==item.id;})) continue;
       results_.push_back(std::move(item));
