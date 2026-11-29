@@ -1,5 +1,5 @@
 #pragma once
-// Filmix website player payload helpers. Pure C++: no Home Assistant requests and no UI dependencies.
+// Filmix website player payload helpers. Pure C++: no Home Assistant requests or UI dependencies; tests: tests/test_filmix_protocol.cpp.
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
