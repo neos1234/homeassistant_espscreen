@@ -24,8 +24,6 @@ class FilmixCard final : public tessera::Card {
     lv_obj_set_style_bg_opa(list_, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(list_, 0, 0);
     lv_obj_set_style_pad_all(list_, 0, 0);
-    lv_obj_set_style_pad_row(list_, ui::px(6), 0);
-    lv_obj_set_flex_flow(list_, LV_FLEX_FLOW_COLUMN);
     lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
     keyboard_ = lv_keyboard_create(parent_);
     lv_obj_set_size(keyboard_, width_, ui::px(220));
@@ -139,8 +137,11 @@ class FilmixCard final : public tessera::Card {
     if (self && !self->selected_player_.empty()) self->plugin_->control(self->selected_player_, true);
   }
   lv_obj_t *button(const char *caption, lv_event_cb_t callback, size_t index = 0) {
-    auto *b = lv_button_create(list_);
+    auto *b = lv_obj_create(list_);
     lv_obj_set_width(b, lv_pct(100)); lv_obj_set_height(b, ui::px(46));
+    lv_obj_set_y(b, (lv_obj_get_child_count(list_) - 1) * ui::px(52));
+    lv_obj_set_style_bg_opa(b, LV_OPA_80, 0);
+    lv_obj_set_style_border_width(b, 1, 0);
     auto *label = ui::label(b, Font::BODY, theme::INK);
     ui::set_text(label, caption); lv_obj_center(label);
     auto data = std::make_unique<ActionData>();
@@ -150,8 +151,11 @@ class FilmixCard final : public tessera::Card {
     return b;
   }
   lv_obj_t *plain_button(const char *caption, lv_event_cb_t callback) {
-    auto *b = lv_button_create(list_);
+    auto *b = lv_obj_create(list_);
     lv_obj_set_width(b, lv_pct(100)); lv_obj_set_height(b, ui::px(46));
+    lv_obj_set_y(b, (lv_obj_get_child_count(list_) - 1) * ui::px(52));
+    lv_obj_set_style_bg_opa(b, LV_OPA_80, 0);
+    lv_obj_set_style_border_width(b, 1, 0);
     auto *label = ui::label(b, Font::BODY, theme::INK);
     ui::set_text(label, caption); lv_obj_center(label);
     lv_obj_add_event_cb(b, callback, LV_EVENT_CLICKED, this);
