@@ -15,9 +15,9 @@ inline lv_obj_t *keyboard = nullptr, *status = nullptr, *results = nullptr;
 inline bool search_pending = false;\ninline bool keyboard_russian = true;
 inline lv_obj_t *language_button = nullptr;
 inline const char *const RU_KEYMAP[] = {
-  "й","ц","у","к","е","н","г","ш","щ","з","х","ъ",LV_SYMBOL_BACKSPACE,"\\n",
-  "ф","ы","в","а","п","р","о","л","д","ж","э",LV_SYMBOL_NEW_LINE,"\\n",
-  "я","ч","с","м","и","т","ь","б","ю",",",".","?","\\n",
+  "й","ц","у","к","е","н","г","ш","щ","з","х","ъ",LV_SYMBOL_BACKSPACE,"\n",
+  "ф","ы","в","а","п","р","о","л","д","ж","э",LV_SYMBOL_NEW_LINE,"\n",
+  "я","ч","с","м","и","т","ь","б","ю",",",".","?","\n",
   LV_SYMBOL_CLOSE," "," "," ",LV_SYMBOL_OK,nullptr
 };
 inline const lv_buttonmatrix_ctrl_t RU_KEYCTRL[] = {
