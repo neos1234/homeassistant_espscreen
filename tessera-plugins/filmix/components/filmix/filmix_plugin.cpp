@@ -222,7 +222,7 @@ class FilmixCard final : public tessera::Card {
 
 void FilmixPlugin::setup() { add_card("main", [this]() { return new FilmixCard(this); }); }
 bool FilmixPlugin::settings(tessera::SettingsPage &page) {
-  page.card("Filmix", "\U000F0214", "main");
+  page.card(text("filmix.settings_open"), "\U000F0214", "main");
   return true;
 }
 void FilmixPlugin::on_ready() { on_interval(0); }
