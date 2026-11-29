@@ -141,6 +141,8 @@ esphome:
       - -DLV_USE_KEYBOARD=1
       # LVGL's keyboard is a button matrix; enabling it alone leaves its control type undefined.
       - -DLV_USE_BUTTONMATRIX=1
+      # LVGL's keyboard edits a textarea; its implementation needs this widget enabled too.
+      - -DLV_USE_TEXTAREA=1
       - -DGRID_COLS=${GRID_COLS}
       - -DGRID_ROWS=${GRID_ROWS}
       # The cells of a page when this screen stands up (firmware 0.2.92+). A board states both grids and the
