@@ -225,7 +225,7 @@ class WebsiteClient {
       if (player_info_.translations.empty()) { fail("Нет доступных озвучек"); return; }
       state_ = State::DETAIL; error_.clear(); return;
     }
-    if (state_ == State.MANIFEST) {
+    if (state_ == State::MANIFEST) {
       if (response.status != 200) { fail("Не удалось получить плейлист"); return; }
       std::string decoded, why;
       if (!decode_hash2(response.body, decoded, why) || !parse_manifest(decoded, playlist_, selected_item_.series)) {
