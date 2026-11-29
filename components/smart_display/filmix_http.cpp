@@ -1,0 +1,153 @@
+#include "filmix_http.h"
+
+#include "esphome/components/network/util.h"
+#include "esphome/core/log.h"
+
+#include <algorithm>
+#include <mutex>
+
+#include "esp_http_client.h"
+#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+#include "esp_crt_bundle.h"
+#endif
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+namespace filmix {
+namespace {
+constexpr size_t MAX_BODY = 64 * 1024;
+constexpr size_t MAX_HEADERS = 48;
+constexpr size_t MAX_HEADER_BYTES = 4096;
+constexpr uint32_t REQUEST_TIMEOUT_MS = 15000;
+std::mutex transport_mutex;
+struct EventContext {
+  HttpResponse *response;
+  size_t header_bytes = 0;
+  bool overflow = false;
+};
+}  // namespace
+
+bool HttpTransport::begin(const HttpRequest &request) {
+  if (request.url.empty() || (request.method != "GET" && request.method != "POST")) return false;
+  {
+    std::lock_guard<std::mutex> guard(transport_mutex);
+    if (busy_) return false;
+    request_ = request;
+    response_ = HttpResponse{};
+    ready_ = false;
+    busy_ = true;
+  }
+  TaskHandle_t task = nullptr;
+  if (xTaskCreate(&HttpTransport::task_entry, "filmix_https", 12288, this, 4, &task) != pdPASS) {
+    std::lock_guard<std::mutex> guard(transport_mutex);
+    busy_ = false;
+    response_.error = "could not start HTTPS worker";
+    ready_ = true;
+    return false;
+  }
+  return true;
+}
+
+bool HttpTransport::busy() const {
+  std::lock_guard<std::mutex> guard(transport_mutex);
+  return busy_;
+}
+
+bool HttpTransport::take(HttpResponse &response) {
+  std::lock_guard<std::mutex> guard(transport_mutex);
+  if (!ready_) return false;
+  response = std::move(response_);
+  response_ = HttpResponse{};
+  ready_ = false;
+  return true;
+}
+
+void HttpTransport::task_entry(void *arg) {
+  auto *self = static_cast<HttpTransport *>(arg);
+  self->run();
+  vTaskDelete(nullptr);
+}
+
+int HttpTransport::event_handler(void *event) {
+  auto *evt = static_cast<esp_http_client_event_t *>(event);
+  if (evt == nullptr || evt->user_data == nullptr) return ESP_OK;
+  auto *ctx = static_cast<EventContext *>(evt->user_data);
+  auto &response = *ctx->response;
+  if (evt->event_id == HTTP_EVENT_ON_HEADER && evt->header_key && evt->header_value) {
+    const size_t n = strlen(evt->header_key) + strlen(evt->header_value);
+    if (response.headers.size() >= MAX_HEADERS || ctx->header_bytes + n > MAX_HEADER_BYTES) {
+      ctx->overflow = true;
+      return ESP_FAIL;
+    }
+    std::string name(evt->header_key);
+    std::transform(name.begin(), name.end(), name.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    response.headers.emplace_back(std::move(name), evt->header_value);
+    ctx->header_bytes += n;
+  } else if (evt->event_id == HTTP_EVENT_ON_DATA && evt->data && evt->data_len > 0) {
+    if (response.body.size() + static_cast<size_t>(evt->data_len) > MAX_BODY) {
+      ctx->overflow = true;
+      return ESP_FAIL;
+    }
+    response.body.append(static_cast<const char *>(evt->data), static_cast<size_t>(evt->data_len));
+  }
+  return ESP_OK;
+}
+
+void HttpTransport::run() {
+  HttpRequest request;
+  {
+    std::lock_guard<std::mutex> guard(transport_mutex);
+    request = request_;
+  }
+  HttpResponse result;
+  if (!esphome::network::is_connected()) {
+    result.error = "panel is not connected to the network";
+  } else {
+    EventContext context{&result};
+    esp_http_client_config_t config = {};
+    config.url = request.url.c_str();
+    config.method = request.method == "POST" ? HTTP_METHOD_POST : HTTP_METHOD_GET;
+    config.timeout_ms = REQUEST_TIMEOUT_MS;
+    config.disable_auto_redirect = true;
+    config.max_redirection_count = 0;
+    config.event_handler = &HttpTransport::event_handler;
+    config.user_data = &context;
+    config.buffer_size = 1024;
+#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+    config.crt_bundle_attach = esp_crt_bundle_attach;
+#endif
+    esp_http_client_handle_t client = esp_http_client_init(&config);
+    if (client == nullptr) {
+      result.error = "could not initialise HTTPS client";
+    } else {
+      if (!request.cookie.empty())
+        esp_http_client_set_header(client, "Cookie", request.cookie.c_str());
+      if (!request.referer.empty())
+        esp_http_client_set_header(client, "Referer", request.referer.c_str());
+      if (!request.content_type.empty())
+        esp_http_client_set_header(client, "Content-Type", request.content_type.c_str());
+      if (request.method == "POST")
+        esp_http_client_set_post_field(client, request.body.data(), request.body.size());
+      const esp_err_t err = esp_http_client_perform(client);
+      result.status = esp_http_client_get_status_code(client);
+      if (context.overflow) {
+        result.error = "Filmix response exceeded the panel safety limit";
+        result.body.clear();
+        result.headers.clear();
+      } else if (err != ESP_OK) {
+        result.error = "HTTPS request failed";
+        result.body.clear();
+        result.headers.clear();
+      }
+      esp_http_client_cleanup(client);
+    }
+  }
+  {
+    std::lock_guard<std::mutex> guard(transport_mutex);
+    response_ = std::move(result);
+    ready_ = true;
+    busy_ = false;
+  }
+}
+}  // namespace filmix
