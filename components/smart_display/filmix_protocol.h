@@ -144,7 +144,7 @@ class CookieJar {
     for(const auto &item:cookies_){if(!out.empty())out += "; ";out += item.first+"="+item.second;}
     return out;
   }
-  void clear(){cookies_.clear();}
+  void clear(){ for(auto &item:cookies_){ volatile char *p=item.second.empty()?nullptr:&item.second[0]; for(size_t i=0;p&&i<item.second.size();++i)p[i]=0; } cookies_.clear(); }
   bool empty() const{return cookies_.empty();}
  private:
   std::vector<std::pair<std::string,std::string>> cookies_;
