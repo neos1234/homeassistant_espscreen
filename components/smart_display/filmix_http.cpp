@@ -20,6 +20,9 @@
 namespace filmix {
 namespace {
 constexpr size_t MAX_BODY = 64 * 1024;
+constexpr size_t MAX_REQUEST_BODY = 16 * 1024;
+constexpr size_t MAX_REQUEST_URL = 2048;
+constexpr size_t MAX_REQUEST_COOKIE = 2048;
 constexpr size_t MAX_HEADERS = 48;
 constexpr size_t MAX_HEADER_BYTES = 4096;
 constexpr uint32_t REQUEST_TIMEOUT_MS = 15000;
@@ -32,9 +35,12 @@ struct EventContext {
 }  // namespace
 
 bool HttpTransport::begin(const HttpRequest &request) {
-  if (request.url.rfind("https://", 0) != 0 ||
-      request.url.find_first_of("\r\n") != std::string::npos ||
-      (request.method != "GET" && request.method != "POST")) return false;
+  if (request.url.rfind("https://", 0) != 0 || request.url.size() > MAX_REQUEST_URL ||
+      request.body.size() > MAX_REQUEST_BODY || request.cookie.size() > MAX_REQUEST_COOKIE ||
+      request.referer.size() > MAX_REQUEST_URL || request.content_type.size() > 128 ||
+      request.url.find_first_of("\\r\\n") != std::string::npos ||
+      (request.method != "GET" && request.method != "POST") ||
+      (request.method == "GET" && !request.body.empty())) return false;
   // A session cookie is sent only to the same origin as its page/API Referer.
   if (!request.cookie.empty() &&
       (request.referer.empty() || !detail::same_origin(request.referer, request.url))) return false;
