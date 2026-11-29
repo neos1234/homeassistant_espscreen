@@ -168,4 +168,177 @@ inline std::string form_encode(const std::string &value) {
   }
   return out;
 }
+
+
+// Small bounded JSON reader for Filmix's player-data and playlist payloads.
+// It intentionally avoids a heap-heavy general-purpose DOM library.
+namespace json {
+struct Value {
+  enum Type { NIL, BOOL, NUMBER, STRING, OBJECT, ARRAY } type = NIL;
+  bool boolean = false;
+  std::string scalar;
+  std::vector<std::pair<std::string, Value>> object;
+  std::vector<Value> array;
+  const Value *get(const std::string &key) const {
+    for (const auto &item : object) if (item.first == key) return &item.second;
+    return nullptr;
+  }
+};
+class Parser {
+ public:
+  explicit Parser(const std::string &input) : input_(input) {}
+  bool parse(Value &out) {
+    pos_ = 0;
+    if (input_.size() > 64 * 1024 || !value(out, 0)) return false;
+    whitespace();
+    return pos_ == input_.size();
+  }
+ private:
+  const std::string &input_;
+  size_t pos_ = 0;
+  void whitespace() { while (pos_ < input_.size() && std::isspace(static_cast<unsigned char>(input_[pos_]))) ++pos_; }
+  bool string(std::string &out) {
+    if (pos_ >= input_.size() || input_[pos_++] != '"') return false;
+    out.clear();
+    while (pos_ < input_.size()) {
+      unsigned char c = input_[pos_++];
+      if (c == '"') return true;
+      if (c < 0x20) return false;
+      if (c != '\\') { out.push_back(static_cast<char>(c)); continue; }
+      if (pos_ >= input_.size()) return false;
+      const char e = input_[pos_++];
+      switch (e) {
+        case '"': case '\\': case '/': out.push_back(e); break;
+        case 'b': out.push_back('\b'); break; case 'f': out.push_back('\f'); break;
+        case 'n': out.push_back('\n'); break; case 'r': out.push_back('\r'); break;
+        case 't': out.push_back('\t'); break;
+        case 'u': {
+          if (pos_ + 4 > input_.size()) return false;
+          unsigned code = 0;
+          for (int i = 0; i < 4; ++i) {
+            const char h = input_[pos_++];
+            code <<= 4;
+            if (h >= '0' && h <= '9') code |= h - '0';
+            else if (h >= 'a' && h <= 'f') code |= h - 'a' + 10;
+            else if (h >= 'A' && h <= 'F') code |= h - 'A' + 10;
+            else return false;
+          }
+          if (code < 0x80) out.push_back(static_cast<char>(code));
+          else if (code < 0x800) { out.push_back(char(0xC0 | (code >> 6))); out.push_back(char(0x80 | (code & 63))); }
+          else { out.push_back(char(0xE0 | (code >> 12))); out.push_back(char(0x80 | ((code >> 6) & 63))); out.push_back(char(0x80 | (code & 63))); }
+          break;
+        }
+        default: return false;
+      }
+    }
+    return false;
+  }
+  bool value(Value &out, unsigned depth) {
+    if (depth > 16) return false;
+    whitespace();
+    if (pos_ >= input_.size()) return false;
+    const char c = input_[pos_];
+    if (c == '{') {
+      ++pos_; out.type = Value::OBJECT; whitespace();
+      if (pos_ < input_.size() && input_[pos_] == '}') { ++pos_; return true; }
+      while (pos_ < input_.size()) {
+        whitespace(); std::string key;
+        if (!string(key)) return false;
+        whitespace(); if (pos_ >= input_.size() || input_[pos_++] != ':') return false;
+        Value child; if (!value(child, depth + 1)) return false;
+        out.object.emplace_back(std::move(key), std::move(child));
+        whitespace(); if (pos_ >= input_.size()) return false;
+        const char sep = input_[pos_++]; if (sep == '}') return true; if (sep != ',') return false;
+      }
+      return false;
+    }
+    if (c == '[') {
+      ++pos_; out.type = Value::ARRAY; whitespace();
+      if (pos_ < input_.size() && input_[pos_] == ']') { ++pos_; return true; }
+      while (pos_ < input_.size()) {
+        Value child; if (!value(child, depth + 1)) return false;
+        out.array.push_back(std::move(child));
+        whitespace(); if (pos_ >= input_.size()) return false;
+        const char sep = input_[pos_++]; if (sep == ']') return true; if (sep != ',') return false;
+      }
+      return false;
+    }
+    if (c == '"') { out.type = Value::STRING; return string(out.scalar); }
+    if (input_.compare(pos_, 4, "true") == 0) { pos_ += 4; out.type = Value::BOOL; out.boolean = true; return true; }
+    if (input_.compare(pos_, 5, "false") == 0) { pos_ += 5; out.type = Value::BOOL; return true; }
+    if (input_.compare(pos_, 4, "null") == 0) { pos_ += 4; out.type = Value::NIL; return true; }
+    const size_t start = pos_;
+    while (pos_ < input_.size() && (std::isdigit(static_cast<unsigned char>(input_[pos_])) || input_[pos_]=='-' || input_[pos_]=='+' || input_[pos_]=='.' || input_[pos_]=='e' || input_[pos_]=='E')) ++pos_;
+    if (pos_ == start) return false;
+    out.type = Value::NUMBER; out.scalar = input_.substr(start, pos_ - start); return true;
+  }
+};
+}  // namespace json
+
+struct Translation {
+  std::string name;
+  std::string encoded;
+};
+struct PlaylistEntry {
+  std::string title;
+  std::string id;
+  std::vector<QualityLink> qualities;
+};
+struct PlayerInfo {
+  bool locked = false;
+  std::vector<Translation> translations;
+};
+inline bool parse_player_data(const std::string &body, PlayerInfo &out) {
+  json::Value root;
+  if (!json::Parser(body).parse(root)) return false;
+  const auto *type = root.get("type");
+  const auto *message = root.get("message");
+  const auto *tr = message ? message->get("translations") : nullptr;
+  const auto *lv = tr ? tr->get("lv") : nullptr;
+  const auto *video = tr ? tr->get("video") : nullptr;
+  if (!type || type->type != json::Value::STRING || type->scalar != "success" || !video) return false;
+  out.locked = lv && lv->type == json::Value::BOOL && lv->boolean;
+  out.translations.clear();
+  if (video->type == json::Value::OBJECT) {
+    for (const auto &entry : video->object)
+      if (entry.second.type == json::Value::STRING && !entry.second.scalar.empty())
+        out.translations.push_back({entry.first, entry.second.scalar});
+  }
+  return true;
+}
+inline bool parse_manifest(const std::string &body, std::vector<PlaylistEntry> &entries, bool &series) {
+  json::Value root;
+  if (!json::Parser(body).parse(root)) return false;
+  std::vector<json::Value> top;
+  if (root.type == json::Value::ARRAY) top = root.array;
+  else if (root.type == json::Value::OBJECT) top.push_back(root);
+  else return false;
+  if (top.empty() || top.size() > 128) return false;
+  series = false;
+  for (const auto &entry : top) { const auto *folder = entry.get("folder"); if (folder && folder->type == json::Value::ARRAY && !folder->array.empty()) series = true; }
+  entries.clear();
+  auto add = [&](const json::Value &v, const std::string &fallback) {
+    const auto *title = v.get("title"), *id = v.get("id"), *file = v.get("file");
+    if (!file || file->type != json::Value::STRING) return;
+    PlaylistEntry e;
+    e.title = title && title->type == json::Value::STRING ? title->scalar : fallback;
+    e.id = id && id->type == json::Value::STRING ? id->scalar : "";
+    e.qualities = parse_quality_links(file->scalar);
+    if (!e.qualities.empty()) entries.push_back(std::move(e));
+  };
+  if (!series) add(top.front(), "Фильм");
+  else {
+    for (size_t i = 0; i < top.size(); ++i) {
+      const auto *folder = top[i].get("folder");
+      if (!folder || folder->type != json::Value::ARRAY) continue;
+      for (size_t j = 0; j < folder->array.size(); ++j) {
+        const auto *title = top[i].get("title");
+        std::string fallback = title && title->type == json::Value::STRING ? title->scalar : "Сезон";
+        add(folder->array[j], fallback + " · Серия " + std::to_string(j + 1));
+      }
+    }
+  }
+  return !entries.empty();
+}
+
 } // namespace filmix
