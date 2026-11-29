@@ -64,6 +64,23 @@ inline bool http_url(const std::string &u) {
   const std::string authority=u.substr(start,end==std::string::npos?std::string::npos:end-start);
   return !authority.empty() && authority.find_first_of(" @?#") == std::string::npos;
 }
+inline std::string origin(const std::string &url) {
+  if (!http_url(url)) return {};
+  const size_t start = url.find("://") + 3;
+  const size_t end = url.find_first_of("/?#", start);
+  std::string host = url.substr(start, end == std::string::npos ? std::string::npos : end - start);
+  std::transform(host.begin(), host.end(), host.begin(),
+                 [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+  if (url.compare(0, 8, "https://") == 0 && host.size() > 4 && host.compare(host.size() - 4, 4, ":443") == 0)
+    host.resize(host.size() - 4);
+  if (url.compare(0, 7, "http://") == 0 && host.size() > 3 && host.compare(host.size() - 3, 3, ":80") == 0)
+    host.resize(host.size() - 3);
+  return url.substr(0, url.find("://")) + "://" + host;
+}
+inline bool same_origin(const std::string &from, const std::string &to) {
+  const std::string a = origin(from), b = origin(to);
+  return !a.empty() && a == b;
+}
 } // namespace detail
 
 inline bool decode_hash2(const std::string &encoded,std::string &decoded,std::string &error) {
