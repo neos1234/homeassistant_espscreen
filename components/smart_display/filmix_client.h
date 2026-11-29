@@ -24,7 +24,7 @@ class WebsiteClient {
   enum class State { LOGGED_OUT, PRIMING, AUTHENTICATING, READY, SEARCHING, WARMING, PLAYER_DATA, DETAIL, MANIFEST, PLAYABLE, ERROR };
   State state() const { return state_; }
   bool busy() const { return transport_.busy(); }
-  bool authorized() const { return state_ == State::READY || state_ == State::SEARCHING || state_ == State::WARMING || state_ == State::PLAYER_DATA || state_ == State::DETAIL || state_ == State::MANIFEST || state_ == State::PLAYABLE; }
+  bool authorized() const { return session_ready_ && state_ != State::LOGGED_OUT && state_ != State::PRIMING && state_ != State::AUTHENTICATING && state_ != State::ERROR; }
   const std::string &error() const { return error_; }
   const std::vector<SearchItem> &results() const { return results_; }
   const SearchItem &selected_item() const { return selected_item_; }
@@ -138,7 +138,7 @@ class WebsiteClient {
   void poll() {
     HttpResponse response;
     if (!transport_.take(response)) return;
-    if (!response.error.empty()) { wipe_credentials(); fail(response.error); return; }
+    if (!response.error.empty()) { wipe_credentials(); if (state_ == State::PRIMING || state_ == State::AUTHENTICATING) clear_session(); fail(response.error); return; }
     store_cookies(response);
     if (response.status >= 300 && response.status < 400 && (state_ == State::PRIMING || state_ == State::SEARCHING || state_ == State::WARMING || state_ == State::MANIFEST)) {
       std::string location;
@@ -190,6 +190,7 @@ class WebsiteClient {
         fail("Неверный логин или пароль Filmix");
         return;
       }
+      session_ready_ = true;
       state_ = State::READY;
       error_.clear();
       return;
@@ -246,6 +247,7 @@ class WebsiteClient {
   std::vector<PlaylistEntry> playlist_;
   size_t selected_entry_ = 0;
   std::string current_url_, page_url_, stream_url_;
+  bool session_ready_ = false;
   unsigned redirects_ = 0;
 
   static bool manifest_url_allowed(const std::string &url) {
@@ -264,8 +266,8 @@ class WebsiteClient {
     v.clear();
   }
   void wipe_credentials() { wipe(username_); wipe(password_); }
-  void clear_session() { cookies_.clear(); wipe_credentials(); current_url_.clear(); page_url_.clear(); }
-  void fail(const std::string &why) { error_ = why; state_ = State::ERROR; }
+  void clear_session() { cookies_.clear(); wipe_credentials(); current_url_.clear(); page_url_.clear(); session_ready_ = false; }
+  void fail(const std::string &why) { error_ = why; state_ = session_ready_ ? (player_info_.translations.empty() ? State::READY : State::DETAIL) : State::ERROR; }
   void store_cookies(HttpResponse &r) {
     for (auto &h : r.headers) if (h.first == "set-cookie") { if (detail::same_origin(base_, current_url_)) cookies_.store_set_cookie(h.second); wipe(h.second); }
   }
