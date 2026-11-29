@@ -69,6 +69,18 @@ substitutions:
   # and has no reset or power-down pin; a camera plugin drives it (screen_camera), as Guition's own camera example for the JC4880P443C sets it (SCCB on GPIO7 and GPIO8).
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
+  # Filmix is a panel-local website client; this row opens its native login/catalogue screen.
+  BOOT_BOARD_SETTINGS: |-
+    static const settings_screen::Own filmix_settings_row = [] {
+      settings_screen::Own own;
+      own.words = "Filmix";
+      own.run = [](void *) { filmix_screen::open(); };
+      return own;
+    }();
+    settings_screen::Row filmix_row{};
+    filmix_row.kind = settings_screen::Kind::action;
+    filmix_row.own = &filmix_settings_row;
+    settings_screen::board_rows.push_back(filmix_row);
 
 # ============================================================
 # No need to edit below this line.
