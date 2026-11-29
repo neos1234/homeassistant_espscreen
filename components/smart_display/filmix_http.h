@@ -16,6 +16,10 @@ struct HttpRequest {
   std::string cookie;
   std::string referer;
   std::string content_type;
+  std::string origin;
+  std::string user_agent;
+  std::string accept;
+  std::string x_requested_with;
 };
 struct HttpResponse {
   int status = 0;
