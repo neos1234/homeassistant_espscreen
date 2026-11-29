@@ -71,7 +71,6 @@ substitutions:
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
 esphome:
-  # The native Filmix screen is referenced by BOOT_BOARD_SETTINGS in the generated main translation unit.
   # This board-only include keeps the UI out of unrelated boards.
   # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its audio (the
   # speaker_source media player, the resamplers) is built and tried on 2026.9.0, as on the other boards with a speaker.
