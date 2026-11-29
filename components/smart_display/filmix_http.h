@@ -1,7 +1,9 @@
 #pragma once
 // Panel-local HTTPS transport for the Filmix website. It never calls Home Assistant and never logs headers or bodies.
+#ifdef USE_ESP32
 #include "esp_http_client.h"
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -41,3 +43,4 @@ class HttpTransport {
   bool busy_ = false;
 };
 }  // namespace filmix
+#endif  // USE_ESP32
