@@ -104,7 +104,9 @@ class WebsiteClient {
       follow.referer = base_ + "/";
       follow.user_agent = user_agent_;
       follow.accept = "text/html,application/xhtml+xml";
-      if (!transport_.begin(follow)) { fail("Не удалось продолжить запрос Filmix"); return; }
+      const bool started = transport_.begin(follow);
+      wipe(follow.cookie);
+      if (!started) { fail("Не удалось продолжить запрос Filmix"); return; }
       return;
     }
     if (state_ == State::PRIMING) {
