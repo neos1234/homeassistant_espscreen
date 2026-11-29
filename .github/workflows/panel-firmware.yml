@@ -8,6 +8,8 @@ on:
     branches: [feature/panel-native-filmix]
     paths:
       - "components/**"
+      - "tessera-plugins/filmix/**"
+      - "tests/test_filmix_protocol.cpp"
       - "packages/**"
       - "checkout/jc4880p443.yaml"
       - "tools/check.sh"
@@ -40,6 +42,10 @@ jobs:
         run: |
           version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:||p' screen_manager/Dockerfile)
           python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Test Filmix protocol helpers
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_filmix_protocol.cpp -o /tmp/test_filmix_protocol
+          /tmp/test_filmix_protocol
       - name: Compile JC4880P443
         run: bash tools/check.sh --firmware --board jc4880p443
         env:
