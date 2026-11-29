@@ -1,9 +1,8 @@
 id: filmix
 version: 0.1.0
 api: "0.29"
-name: Filmix
 icon: movie-open
-topics: [media, video]
+topics: [media]
 maintainer: neos1234
 license: MIT
 permissions:
