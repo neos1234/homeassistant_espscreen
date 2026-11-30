@@ -121,10 +121,28 @@ class FilmixCard final : public tessera::Card {
   static ActionData *action_data(lv_event_t *e) {
     return static_cast<ActionData *>(lv_event_get_user_data(e));
   }
-  enum class ActiveField : uint8_t { NONE, QUERY };
+  enum class ActiveField : uint8_t { NONE, QUERY, USERNAME, PASSWORD };
   static void query_field_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
     if (self) self->open_keyboard(ActiveField::QUERY);
+  }
+  static void username_field_event(lv_event_t *e) {
+    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
+    if (self) self->open_keyboard(ActiveField::USERNAME);
+  }
+  static void password_field_event(lv_event_t *e) {
+    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
+    if (self) self->open_keyboard(ActiveField::PASSWORD);
+  }
+  static void login_event(lv_event_t *e) {
+    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
+    if (!self) return;
+    if (!self->plugin_->client().login(self->username_entry_.text, self->password_entry_.text))
+      ui::set_text(self->status_, self->plugin_->text("filmix.login_required"));
+    else
+      ui::set_text(self->status_, self->plugin_->text("filmix.connecting"));
+    self->wipe_password();
+    self->update_field_labels();
   }
   static void search_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
@@ -219,25 +237,44 @@ class FilmixCard final : public tessera::Card {
     keyboard::Entry *entry = &query_entry_;
     keyboard::Spec spec;
     spec.layout = &keyboard::qwerty();
-    spec.hint = plugin_->text("filmix.query");
-    spec.send_word = plugin_->text("filmix.search");
+    spec.send_word = plugin_->text("filmix.done");
     spec.mask = false;
     spec.most = 256;
+    if (field == ActiveField::USERNAME) {
+      entry = &username_entry_; spec.hint = plugin_->text("filmix.username"); spec.most = 128;
+    } else if (field == ActiveField::PASSWORD) {
+      entry = &password_entry_; spec.hint = plugin_->text("filmix.password"); spec.most = 255; spec.mask = true;
+    } else {
+      spec.hint = plugin_->text("filmix.query"); spec.send_word = plugin_->text("filmix.search");
+    }
     keyboard_.show(parent_, filmix_keyboard_measure(), filmix_keyboard_faces(), width_, height_, ui::px(82), *entry, spec);
+  }
+  void wipe_password() {
+    if (!password_entry_.text.empty()) {
+      volatile char *p = &password_entry_.text[0];
+      for (size_t i = 0; i < password_entry_.text.size(); ++i) p[i] = 0;
+    }
+    password_entry_.text.clear(); password_entry_.at = 0;
   }
   void update_field_labels() {
     if (query_label_) ui::set_text(query_label_, query_entry_.text.empty() ? plugin_->text("filmix.query") : query_entry_.text);
+    if (username_label_) ui::set_text(username_label_, username_entry_.text.empty() ? plugin_->text("filmix.username") : username_entry_.text);
+    if (password_label_) ui::set_text(password_label_, password_entry_.text.empty() ? plugin_->text("filmix.password") : keyboard::shown_text(password_entry_.text, true));
   }
   void clear_list() {
     keyboard_.hide(); active_field_ = ActiveField::NONE;
     lv_obj_clean(list_); actions_.clear();
-    query_label_ = nullptr;
+    query_label_ = nullptr; username_label_ = nullptr; password_label_ = nullptr;
   }
   void show_login() {
     clear_list(); selected_player_.clear();
     auto *note = ui::text(list_, Font::BODY, theme::MUTED);
     lv_obj_set_width(note, width_);
     ui::set_text(note, plugin_->text("filmix.login_hint"));
+    field_button(plugin_->text("filmix.username"), username_field_event, &username_label_);
+    field_button(plugin_->text("filmix.password"), password_field_event, &password_label_);
+    update_field_labels();
+    plain_button(plugin_->text("filmix.login"), login_event);
   }
   void show_catalog() {
     clear_list(); selected_player_.clear();
@@ -284,8 +321,8 @@ class FilmixCard final : public tessera::Card {
     }
   }
   FilmixPlugin *plugin_;
-  lv_obj_t *parent_{}, *title_{}, *status_{}, *list_{}, *query_label_{};
-  keyboard::Entry query_entry_;
+  lv_obj_t *parent_{}, *title_{}, *status_{}, *list_{}, *query_label_{}, *username_label_{}, *password_label_{};
+  keyboard::Entry query_entry_, username_entry_, password_entry_;
   keyboard::lvgl::Sheet keyboard_;
   ActiveField active_field_ = ActiveField::NONE;
   int width_ = 0, height_ = 0;
