@@ -370,9 +370,6 @@ void FilmixPlugin::on_message(JsonObjectConst message) {
   std::sort(players_.begin(), players_.end());
   tessera::refresh();
 }
-bool FilmixPlugin::login_from_settings(const std::string &username, const std::string &password) {
-  return client_.login(username, password);
-}
 bool FilmixPlugin::play(const std::string &entity, const std::string &url) {
   if (url.empty()) return false;
   JsonDocument fields;
