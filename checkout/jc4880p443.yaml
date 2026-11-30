@@ -18,15 +18,6 @@ external_components:
       type: local
       path: ../components
     components: [esp_aec, smart_display]
-  - source:
-      type: git
-      url: https://github.com/neos1234/homeassistant_espscreen
-      ref: feature/panel-native-filmix
-      path: tessera-plugins/filmix/components
-    components: [filmix]
-
-# Build the native Filmix plugin in this board's CI profile; the plugin card is registered through Tessera (also validates the plugin source).
-filmix:
 
 api:
   encryption:
