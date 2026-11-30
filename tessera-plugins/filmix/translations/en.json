@@ -28,6 +28,6 @@
     "name": "Filmix",
     "summary": "Browse and play Filmix titles on the panel.",
     "card_main": "Open Filmix",
-    "tile_open": "Filmix",
+    "tile_open": "Filmix"
   }
 }
