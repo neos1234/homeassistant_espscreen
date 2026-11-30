@@ -1,0 +1,56 @@
+name: Build Filmix editor bundle
+
+on:
+  push:
+    branches: [feature/panel-native-filmix]
+    paths:
+      - "web/**"
+      - ".github/workflows/filmix-editor-bundle.yml"
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened]
+    paths:
+      - "web/**"
+      - ".github/workflows/filmix-editor-bundle.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: filmix-editor-bundle
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # On a PR, build the exact merge tree CI checks, then publish only the
+      # generated static bundle on top of the latest feature branch head.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build editor
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Commit generated bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin feature/panel-native-filmix
+            git reset origin/feature/panel-native-filmix
+          fi
+          git add screen_manager/app/static
+          if git diff --cached --quiet; then
+            echo "Generated editor bundle is already current."
+          else
+            git commit -m "Build Screen Manager editor bundle"
+            git push origin HEAD:feature/panel-native-filmix
+          fi

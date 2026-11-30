@@ -1,0 +1,37 @@
+id: filmix
+version: 0.1.10
+api: "0.12"
+icon: movie-open
+topics: [media]
+attributes: [cloud]
+privacy: https://github.com/neos1234/Tessera-Cinema#security-and-privacy
+maintainer: neos1234
+license: MIT
+stage: beta
+permissions:
+  network: [filmix.gg, filmix.my]
+  ha_commands: [get_states]
+  home_assistant_actions:
+    - media_player.play_media
+    - media_player.media_play_pause
+    - media_player.media_stop
+tiles:
+  - id: open
+    name: tile_open
+    icon: movie-open
+    sizes: { min: 1x1, max: 2x2 }
+    memory: 900
+    options:
+      - id: username
+        kind: text
+        label: tile_username
+        group: tile_credentials
+      - id: password
+        kind: text
+        label: tile_password
+        hint: tile_password_hint
+        group: tile_credentials
+        secret: true
+cards:
+  - id: main
+    name: card_main

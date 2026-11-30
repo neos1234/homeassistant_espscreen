@@ -1,4 +1,5 @@
 // Plugins (docs/PLUGINS.md): what the add-on says about a plugin (plugins.editor_plugin, from the index, a link or a
+// Keep this editor source as the trigger for rebuilding the committed Screen Manager bundle.
 // test folder), and whether it fits a screen. Pure functions only, so the Plugins page and its tests share one rule.
 import { andList, editorLanguage, t } from "../i18n";
 import type { PluginPick, PluginValue, Screen } from "../types";
@@ -25,7 +26,7 @@ export type PluginTileOption = {
   default?: PluginValue; choices?: { value: string; label: Texts }[]; options_from?: string;
   min?: number; max?: number; step?: number; unit?: string; multiple?: number; search?: boolean;
   domains?: string[]; attributes?: string[]; device_class?: string[]; matches?: string[];
-  group?: Texts; optional?: boolean; placeholder_from?: { option: string; values: Record<string, number> };
+  group?: Texts; secret?: boolean; optional?: boolean; placeholder_from?: { option: string; values: Record<string, number> };
 };
 export type PluginTile = {
   // `min` and `max` are null on a tile that only takes the whole page (plugin API 0.25, `sizes: { full: true }`).

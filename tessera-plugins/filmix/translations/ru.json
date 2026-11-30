@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "name": "Русский"
+  },
+  "screen": {
+    "filmix.title": "Filmix",
+    "filmix.connecting": "Подключаемся к Filmix…",
+    "filmix.catalog_hint": "Выберите фильм или введите запрос",
+    "filmix.done": "Готово",
+    "filmix.command_sent": "Команда отправлена проигрывателю",
+    "filmix.play_failed": "Не удалось запустить воспроизведение",
+    "filmix.query": "Название фильма или сериала",
+    "filmix.search": "Найти",
+    "filmix.films": "Фильмы",
+    "filmix.series": "Сериалы",
+    "filmix.no_players": "Home Assistant не вернул media_player сущности",
+    "filmix.pause": "Пауза / продолжить",
+    "filmix.stop": "Остановить",
+    "filmix.settings_open": "Открыть Filmix",
+    "filmix.open_hint": "Нажмите, чтобы открыть фильмы и сериалы",
+    "filmix.credentials_missing": "Укажите логин и пароль Filmix в параметрах этой плитки в Screen Manager."
+  },
+  "app": {
+    "tile_username": "Логин Filmix",
+    "tile_password": "Пароль Filmix",
+    "tile_password_hint": "Пароль скрыт при вводе",
+    "name": "Filmix",
+    "summary": "Фильмы и сериалы Filmix прямо на панели.",
+    "card_main": "Открыть Filmix",
+    "tile_open": "Filmix",
+    "tile_credentials": "Учётные данные Filmix"
+  }
+}

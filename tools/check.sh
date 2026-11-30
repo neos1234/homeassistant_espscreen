@@ -112,7 +112,7 @@ run() {
   if ((status != 0)); then
     printf 'FAIL%s (%ss)\n' "$detail" $((SECONDS - start))
     # The last 200 lines, each cut at 1000 characters: an assertion can quote a whole header.
-    tail -n 200 "$log" | awk '{ if (length($0) > 1000) $0 = substr($0, 1, 1000) " ..."; print "    | " $0 }'
+    tail -n 1000 "$log" | awk '{ if (length($0) > 1000) $0 = substr($0, 1, 1000) " ..."; print "    | " $0 }'
     failed+=("$name")
     last_ok=0
   elif [[ -s $WORK/warn ]]; then
@@ -365,7 +365,7 @@ older_version() {  # older_version A B -> true when A is older than B
 compile_board() {  # compile_board <board>
   local board=$1
   cd "$WORK/config/checkout" || return 1
-  "${ESPHOME_CMD[@]}" -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" compile "check-$board.yaml" || return 1
+  "${ESPHOME_CMD[@]}" -v -s DEVICE_NAME "check-$board" -s DEVICE_FRIENDLY_NAME "Check $board" compile "check-$board.yaml" || return 1
   flash_report "$board"
 }
 

@@ -129,6 +129,10 @@ async def to_code(config):
 
         logger.request_log_listener()
     if CORE.is_esp32:
+        # Filmix website transport uses ESP-IDF directly: these components are excluded by default in ESPHome.
+        # Keep certificate verification on and use ESPHome's managed common-CA bundle for HTTPS.
+        from esphome.components import esp32
+
         for wrap in DIAGNOSTIC_WRAPS:
             cg.add_build_flag(f"-Wl,--wrap={wrap}")
     if _esp32_p4():

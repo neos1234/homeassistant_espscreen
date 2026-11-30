@@ -1,4 +1,4 @@
-# ESP Screens - Guition JC4880P443 board, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
+# ESP Screens - Guition JC4880P443 board with the Filmix panel plugin, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
 # capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
 #
 # 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid: 3 x 3 lying down and
@@ -34,6 +34,7 @@ substitutions:
   BOARD_ID: "jc4880p443"
   DEVICE_NAME: "jc4880p443-new"
   DEVICE_FRIENDLY_NAME: "My Guition 4.3"
+  LANGUAGE: "ru"
   STANDBY_KEY_PIN: GPIO35                        # the standby key (features/standby-key.yaml)
 
   # The glass: the panel's own pixels, which the display block below always drives; LVGL turns the picture and the
@@ -69,11 +70,6 @@ substitutions:
   # and has no reset or power-down pin; a camera plugin drives it (screen_camera), as Guition's own camera example for the JC4880P443C sets it (SCCB on GPIO7 and GPIO8).
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
-
-# ============================================================
-# No need to edit below this line.
-# ============================================================
-
 esphome:
   # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its audio (the
   # speaker_source media player, the resamplers) is built and tried on 2026.9.0, as on the other boards with a speaker.
@@ -99,3 +95,4 @@ touchscreen:
     i2c_id: touch_bus
     display: my_display
     update_interval: 20ms
+

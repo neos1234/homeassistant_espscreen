@@ -1,0 +1,64 @@
+# Board-specific compile check for native Filmix playback and its launcher tile.
+# Deliberately skips the repository-wide test suite; it still compiles the full JC4880P443 profile.
+# Build trigger: run the board compile independently of repository-wide checks.
+# A manual push to this workflow also revalidates the current Filmix branch head.
+# Rebuild the JC4880P443 image after the Screen Manager bundle workflow update.
+name: JC4880P443 firmware
+
+on:
+  push:
+    branches: [feature/panel-native-filmix]
+    paths:
+      - "components/**"
+      - "tessera-plugins/filmix/**"
+      - "tests/test_filmix_protocol.cpp"
+      - "packages/**"
+      - "checkout/jc4880p443.yaml"
+      - "tools/check.sh"
+      - "tools/profiles.py"
+      - "tools/literal_margin.py"
+      - "screen_manager/Dockerfile"
+      - ".github/workflows/panel-firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: panel-firmware-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: JC4880P443 (compile only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ESPHome and build dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:||p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Test Filmix protocol helpers
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_filmix_protocol.cpp -o /tmp/test_filmix_protocol
+          /tmp/test_filmix_protocol
+      - name: Compile JC4880P443
+        run: bash tools/check.sh --firmware --board jc4880p443
+        env:
+          PYTHON: python
+          CXX: clang++
+      - name: Upload firmware binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: jc4880p443-filmix-firmware
+          path: |
+            .esphome/check/build/check-jc4880p443/**/*.bin
+            .esphome/check/build/check-jc4880p443/**/partitions.csv
+          if-no-files-found: error
+          retention-days: 14

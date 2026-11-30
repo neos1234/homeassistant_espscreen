@@ -201,6 +201,11 @@ LINT_KEEP = {
     # Protocol 2 handshakes/refusals stay stable across screen languages. The
     # configuration problem shown on the glass uses a translated key below.
     'Configuration problem. Update add-on.', 'Session:', 'Error: obsolete message',
+    # Filmix's obfuscated player constants and decoder diagnostics are protocol data, not screen copy.
+    'Filmix', 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Mobile Safari/537.36',
+    'Filmix player encoding changed; decoder update required',
+    'Mm93S0RVb0d6c3VMTkV5aE54', 'invalid Filmix base64 length', 'invalid Filmix base64 payload',
+    'decoded Filmix payload contains control bytes',
     'Error: layout', 'Error: invalid layout', 'Error: incomplete layout', 'Error: insufficient layout memory',
     'Error: outdated tile or configuration in state',
     # Only a log line or the rate limiter's reason shows these.
