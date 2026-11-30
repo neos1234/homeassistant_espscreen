@@ -33,6 +33,34 @@ static calendar_card::Measure filmix_keyboard_measure() {
   return m;
 }
 
+class FilmixTile final : public tessera::Tile {
+ public:
+  explicit FilmixTile(const FilmixPlugin *plugin) : plugin_(plugin) {}
+
+  void create(const tessera::TileContext &c) override {
+    tile_ = c.tile;
+    auto *name = ui::label(c.parent, Font::TITLE, theme::INK);
+    ui::set_text(name, plugin_->text("filmix.title"));
+    lv_obj_set_width(name, c.width);
+    lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(name, LV_ALIGN_CENTER, 0, -ui::px(12));
+
+    auto *hint = ui::label(c.parent, Font::BODY, theme::MUTED);
+    ui::set_text(hint, plugin_->text("filmix.open_hint"));
+    lv_obj_set_width(hint, c.width);
+    lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(hint, LV_ALIGN_CENTER, 0, ui::px(20));
+  }
+
+  void on_tap() override {
+    tessera::open_card(plugin_->plugin_id(), "main", "", tile_);
+  }
+
+ private:
+  const FilmixPlugin *plugin_;
+  int tile_ = -1;
+};
+
 class FilmixCard final : public tessera::Card {
  public:
   explicit FilmixCard(FilmixPlugin *plugin) : plugin_(plugin) {}
@@ -52,7 +80,7 @@ class FilmixCard final : public tessera::Card {
     lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
     keyboard_.on.changed = [this](const std::string &) { update_field_labels(); };
     keyboard_.on.send = [this](const std::string &) { keyboard_.hide(); active_field_ = ActiveField::NONE; update_field_labels(); };
-    keyboard_.on.hidden = [this]() { keyboard_.hide(); active_field_ = ActiveField::NONE; update_field_labels(); };
+    keyboard_.on.hidden = [this]() { active_field_ = ActiveField::NONE; update_field_labels(); };
     last_state_ = plugin_->client().state();
     if (plugin_->client().authorized()) show_catalog();
     else show_login();
@@ -115,8 +143,11 @@ class FilmixCard final : public tessera::Card {
     if (user.empty() || pass.empty()) return;
     keyboard::reset(self->password_entry_);
     self->update_field_labels();
-    self->plugin_->client().login(std::move(user), std::move(pass));
-    if (self->login_) lv_obj_add_state(self->login_, LV_STATE_DISABLED);
+    const bool started = self->plugin_->client().login(std::move(user), std::move(pass));
+    if (self->login_) {
+      if (started) lv_obj_add_state(self->login_, LV_STATE_DISABLED);
+      else lv_obj_clear_state(self->login_, LV_STATE_DISABLED);
+    }
   }
   static void search_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
@@ -293,7 +324,10 @@ class FilmixCard final : public tessera::Card {
   std::vector<std::unique_ptr<ActionData>> actions_;
 };
 
-void FilmixPlugin::setup() { add_card("main", [this]() { return new FilmixCard(this); }); }
+void FilmixPlugin::setup() {
+  add_card("main", [this]() { return new FilmixCard(this); });
+  add_tile("open", [this]() { return new FilmixTile(this); });
+}
 bool FilmixPlugin::settings(tessera::SettingsPage &page) {
   page.card(text("filmix.settings_open"), "\U000F0214", "main");
   return true;
