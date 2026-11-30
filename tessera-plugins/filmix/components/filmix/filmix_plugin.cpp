@@ -41,6 +41,7 @@ class FilmixTile final : public tessera::Tile {
     tile_ = c.tile;
     username_ = c.options["username"] | "";
     password_ = c.options["password"] | "";
+    plugin_->set_credentials(username_, password_);
     auto *name = ui::label(c.parent, Font::TITLE, theme::INK);
     ui::set_text(name, plugin_->text("filmix.title"));
     lv_obj_set_width(name, c.width);
@@ -55,8 +56,7 @@ class FilmixTile final : public tessera::Tile {
   }
 
   void on_tap() override {
-    if (!username_.empty() && !password_.empty() && !plugin_->client().authorized() && !plugin_->client().busy())
-      plugin_->client().login(username_, password_);
+    plugin_->login_with_tile_credentials();
     tessera::open_card(plugin_->plugin_id(), "main", "", tile_);
   }
 
@@ -88,7 +88,10 @@ class FilmixCard final : public tessera::Card {
     keyboard_.on.hidden = [this]() { active_field_ = ActiveField::NONE; update_field_labels(); };
     last_state_ = plugin_->client().state();
     if (plugin_->client().authorized()) show_catalog();
-    else show_login();
+    else if (plugin_->has_credentials()) {
+      plugin_->login_with_tile_credentials();
+      show_connecting();
+    } else show_login();
   }
   void on_tick(uint32_t) override {
     const auto state = plugin_->client().state();
@@ -275,6 +278,11 @@ class FilmixCard final : public tessera::Card {
     keyboard_.hide(); active_field_ = ActiveField::NONE;
     lv_obj_clean(list_); actions_.clear();
     query_label_ = nullptr; username_label_ = nullptr; password_label_ = nullptr;
+  }
+  void show_connecting() {
+    clear_list(); selected_player_.clear();
+    auto *note = ui::text(list_, Font::BODY, theme::MUTED);
+    lv_obj_set_width(note, width_); ui::set_text(note, plugin_->text("filmix.connecting"));
   }
   void show_login() {
     clear_list(); selected_player_.clear();
