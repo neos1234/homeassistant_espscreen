@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8
+
+- Add username and masked password fields with a sign-in button directly inside the full-screen Filmix card.
+- Remove Home Assistant credential helpers and plugin-settings credential rows; credentials are used in panel RAM only.
+
+
 ## 0.1.7
 
 - Fix Home Assistant credential mirroring by calling the ESPHome Text entity `publish_state()` API directly; remove the unavailable `text.template.publish` action.
