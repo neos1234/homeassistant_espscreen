@@ -1,27 +1,22 @@
 filmix:
   id: filmix_plugin_id
 
-# Settings are text entities exposed by Tessera in the plugin details.
-# restore_value is deliberately false: credentials are never persisted in ESP32 NVS.
+# The Home Assistant input_text helpers are the durable source of credentials.
+# These mirrored text entities are exposed by the screen for Tessera's plugin settings.
+# No credential is stored in ESP32 NVS.
 text:
-  - platform: template
+  - platform: homeassistant
     name: "Filmix username"
     id: filmix_username
+    entity_id: input_text.filmix_username
     mode: text
-    min_length: 1
-    max_length: 128
-    optimistic: true
-    restore_value: false
-    entity_category: config
-  - platform: template
+    internal: false
+  - platform: homeassistant
     name: "Filmix password"
     id: filmix_password
+    entity_id: input_text.filmix_password
     mode: password
-    min_length: 1
-    max_length: 256
-    optimistic: true
-    restore_value: false
-    entity_category: config
+    internal: false
 
 button:
   - platform: template
