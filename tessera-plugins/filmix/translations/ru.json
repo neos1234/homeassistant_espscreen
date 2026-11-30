@@ -6,7 +6,7 @@
     "filmix.title": "Filmix",
     "filmix.connecting": "Подключаемся к Filmix…",
     "filmix.catalog_hint": "Выберите фильм или введите запрос",
-    "filmix.login_hint": "Введите логин и пароль от аккаунта Filmix.",
+    "filmix.login_hint": "Логин и пароль Filmix не настроены в Home Assistant.",
     "filmix.username": "Логин Filmix",
     "filmix.password": "Пароль Filmix",
     "filmix.login": "Войти",
