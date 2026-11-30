@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- Fix Home Assistant credential mirroring by calling the ESPHome Text entity `publish_state()` API directly; remove the unavailable `text.template.publish` action.
+
+
 ## 0.1.6
 
 - Replace the ESPHome 2026.10-only Home Assistant text platform with template text entities compatible with ESPHome 2026.9.
