@@ -25,6 +25,10 @@
     "filmix.open_hint": "Tap to browse films and series"
   },
   "app": {
+    "tile_credentials": "Filmix account",
+    "tile_username": "Filmix username",
+    "tile_password": "Filmix password",
+    "tile_password_hint": "Password is masked while typing",
     "name": "Filmix",
     "summary": "Browse and play Filmix titles on the panel.",
     "card_main": "Open Filmix",
