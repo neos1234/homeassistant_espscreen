@@ -34,8 +34,8 @@ text:
             entity_id: input_text.filmix_password
             value: !lambda 'return x;'
 
-# Read the durable values back from Home Assistant after connection/restart.
-# Publishing into the template entities does not invoke their set_action.
+# Mirror the durable Home Assistant values into the editable template texts.
+# Text::publish_state updates the exposed value without calling set_action.
 text_sensor:
   - platform: homeassistant
     id: filmix_username_from_ha
@@ -43,18 +43,16 @@ text_sensor:
     internal: true
     on_value:
       then:
-        - text.template.publish:
-            id: filmix_username
-            state: !lambda 'return x;'
+        - lambda: |-
+            id(filmix_username).publish_state(x);
   - platform: homeassistant
     id: filmix_password_from_ha
     entity_id: input_text.filmix_password
     internal: true
     on_value:
       then:
-        - text.template.publish:
-            id: filmix_password
-            state: !lambda 'return x;'
+        - lambda: |-
+            id(filmix_password).publish_state(x);
 
 button:
   - platform: template
