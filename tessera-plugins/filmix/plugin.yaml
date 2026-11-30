@@ -1,1 +1,33 @@
 filmix:
+  id: filmix_plugin_id
+
+# Settings are text entities exposed by Tessera in the plugin details.
+# restore_value is deliberately false: credentials are never persisted in ESP32 NVS.
+text:
+  - platform: template
+    name: "Filmix username"
+    id: filmix_username
+    mode: text
+    min_length: 1
+    max_length: 128
+    optimistic: true
+    restore_value: false
+    entity_category: config
+  - platform: template
+    name: "Filmix password"
+    id: filmix_password
+    mode: password
+    min_length: 1
+    max_length: 256
+    optimistic: true
+    restore_value: false
+    entity_category: config
+
+button:
+  - platform: template
+    name: "Filmix sign in"
+    id: filmix_sign_in
+    entity_category: config
+    on_press:
+      - lambda: |-
+          id(filmix_plugin_id).login_from_settings(id(filmix_username).state, id(filmix_password).state);
