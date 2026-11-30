@@ -137,6 +137,11 @@ class FilmixCard final : public tessera::Card {
   static void login_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
     if (!self) return;
+    if (self->plugin_->client().busy()) return;
+    if (self->username_entry_.text.empty() || self->password_entry_.text.empty()) {
+      ui::set_text(self->status_, self->plugin_->text("filmix.login_required"));
+      return;
+    }
     if (!self->plugin_->client().login(self->username_entry_.text, self->password_entry_.text))
       ui::set_text(self->status_, self->plugin_->text("filmix.login_required"));
     else
