@@ -14,6 +14,7 @@ class FilmixPlugin : public Component, public tessera::Plugin {
   void on_message(JsonObjectConst message) override;
   filmix::WebsiteClient &client() { return client_; }
   const std::vector<std::string> &players() const { return players_; }
+  bool login_from_settings(const std::string &username, const std::string &password);
   bool play(const std::string &entity, const std::string &url);
   bool control(const std::string &entity, bool stop);
   bool settings(tessera::SettingsPage &page) override;
