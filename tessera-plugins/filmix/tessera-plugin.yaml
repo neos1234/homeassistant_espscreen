@@ -25,6 +25,7 @@ tiles:
       - id: username
         kind: text
         label: tile_username
+        group: tile_credentials
       - id: password
         kind: text
         label: tile_password
