@@ -411,7 +411,7 @@ def _strings(value, where, most=32):
 def check_option(option, where, keys, fetch_ids):
     option = _object(option, where, {'id', 'kind', 'label', 'hint', 'default', 'choices', 'options_from', 'min',
                                      'max', 'step', 'unit', 'multiple', 'search', 'domains', 'attributes',
-                                     'device_class', 'matches', 'group', 'optional', 'placeholder_from'},
+                                     'device_class', 'matches', 'group', 'secret', 'optional', 'placeholder_from'},
                      ('id', 'kind', 'label'))
     _id(option['id'], f'{where}.id')
     kind = option['kind']
@@ -420,7 +420,11 @@ def check_option(option, where, keys, fetch_ids):
     _text_key(option['label'], f'{where}.label', keys)
     if 'hint' in option:
         _text_key(option['hint'], f'{where}.hint', keys)
+    if 'secret' in option and (option['secret'] is not True or kind != 'text'):
+        raise ManifestError(f'{where}.secret', 'true, for a text option')
     out = {'id': option['id'], 'kind': kind, 'label': option['label'], 'hint': option.get('hint')}
+    if option.get('secret'):
+        out['secret'] = True
     # The heading it stands under in the inspector (0.26): a text of the plugin, as its label. Options without one come
     # first; a group is folded until one of its options has a value.
     if 'group' in option:
