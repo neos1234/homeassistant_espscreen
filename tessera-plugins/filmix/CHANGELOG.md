@@ -1,7 +1,38 @@
 # Changelog
 
+## 0.1.5
+
+- Use Home Assistant `input_text` helpers as the durable credential store.
+- Mirror the helpers into Tessera plugin settings; keep credentials out of ESP32 NVS.
+- Document the required username and password helpers.
+
+
+## 0.1.4
+
+- Moved Filmix username and password entry to Tessera plugin settings.
+- Added a password-mode Home Assistant text entity and a Save and sign in action.
+- Disabled ESP32 NVS restore for credential entities; removed the panel login form and its keyboard.
+
+
+## 0.1.3
+
+- Added a Filmix tile to the layout editor; tapping it opens the Filmix screen.
+- Re-enable the sign-in button when a login request cannot be started.
+
+
+## 0.1.2
+
+- Fixed recursive keyboard dismissal handling.
+- Added the missing localized keyboard confirmation label.
+- Synced plugin metadata and documentation with the JC4880P443 firmware build.
+
+## 0.1.1
+
+- Lowered the required Tessera plugin API to 0.12 (the JSON-object action API), so release firmware API 0.24 can accept the plugin without a firmware upgrade.
+
 ## 0.1.0
 
-- Initial native Filmix panel card.
-- Panel-side website login, search, catalogue, translation and quality selection.
+- Initial standalone Filmix plugin repository for Tessera.
+- Panel-side Filmix login, catalogue/search, title details, translations and quality selection.
 - Home Assistant media-player discovery and playback handoff.
+- Added protocol helper tests.
