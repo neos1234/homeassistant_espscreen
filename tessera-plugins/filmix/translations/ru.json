@@ -12,6 +12,7 @@
     "filmix.username": "Логин Filmix",
     "filmix.password": "Пароль Filmix",
     "filmix.sign_in": "Войти",
+    "filmix.done": "Готово",
     "filmix.query": "Название фильма или сериала",
     "filmix.search": "Найти",
     "filmix.films": "Фильмы",
@@ -19,11 +20,13 @@
     "filmix.no_players": "Home Assistant не вернул media_player сущности",
     "filmix.pause": "Пауза / продолжить",
     "filmix.stop": "Остановить",
-    "filmix.settings_open": "Открыть Filmix"
+    "filmix.settings_open": "Открыть Filmix",
+    "filmix.open_hint": "Нажмите, чтобы открыть фильмы и сериалы"
   },
   "app": {
     "name": "Filmix",
     "summary": "Фильмы и сериалы Filmix прямо на панели.",
-    "card_main": "Открыть Filmix"
+    "card_main": "Открыть Filmix",
+    "tile_open": "Filmix"
   }
 }
