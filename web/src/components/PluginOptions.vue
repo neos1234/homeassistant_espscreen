@@ -99,7 +99,7 @@ function step(option: PluginTileOption, by: number) {
         <b>{{ number(Number(values[option.id] ?? option.min ?? 0)) }}{{ option.unit ? ` ${option.unit}` : "" }}</b>
         <button type="button" class="btn quiet mini" :aria-label="t('editor.plugin_tile.more')" @click="step(option, 1)"><Icon name="plus" /></button>
       </span>
-      <input v-else :id="`plugin-option-${option.id}`" type="text" :value="String(values[option.id] ?? '')" autocomplete="off"
+      <input v-else :id="`plugin-option-${option.id}`" :type="option.secret ? 'password' : 'text'" :value="String(values[option.id] ?? '')" autocomplete="off"
         @change="set(option, ($event.target as HTMLInputElement).value)" />
       <template v-if="fromFetch(option)" #note><small class="help">{{ t("editor.plugin_tile.from_fetch") }}</small></template>
     </PropRow>
