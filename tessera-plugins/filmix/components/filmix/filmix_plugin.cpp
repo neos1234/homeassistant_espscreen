@@ -39,6 +39,8 @@ class FilmixTile final : public tessera::Tile {
 
   void create(const tessera::TileContext &c) override {
     tile_ = c.tile;
+    username_ = c.options["username"] | "";
+    password_ = c.options["password"] | "";
     auto *name = ui::label(c.parent, Font::TITLE, theme::INK);
     ui::set_text(name, plugin_->text("filmix.title"));
     lv_obj_set_width(name, c.width);
@@ -53,12 +55,15 @@ class FilmixTile final : public tessera::Tile {
   }
 
   void on_tap() override {
+    if (!username_.empty() && !password_.empty() && !plugin_->client().authorized() && !plugin_->client().busy())
+      plugin_->client().login(username_, password_);
     tessera::open_card(plugin_->plugin_id(), "main", "", tile_);
   }
 
  private:
   FilmixPlugin *plugin_;
   int tile_ = -1;
+  std::string username_, password_;
 };
 
 class FilmixCard final : public tessera::Card {
