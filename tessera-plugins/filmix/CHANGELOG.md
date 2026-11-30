@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9
+
+- Configure Filmix credentials in the Filmix tile options in Screen Manager.
+- Start Filmix sign-in automatically when the tile is opened.
+- Remove credential entry from the physical panel and remove the separate plugin settings page.
+- Mark the password tile option as secret so Screen Manager masks it.
+
 ## 0.1.8
 
 - Add username and masked password fields with a sign-in button directly inside the full-screen Filmix card.
