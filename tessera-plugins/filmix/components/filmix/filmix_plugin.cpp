@@ -313,10 +313,6 @@ void FilmixPlugin::setup() {
   add_card("main", [this]() { return new FilmixCard(this); });
   add_tile("open", [this]() { return new FilmixTile(this); });
 }
-bool FilmixPlugin::settings(tessera::SettingsPage &page) {
-  page.card(text("filmix.settings_open"), "\U000F0214", "main");
-  return true;
-}
 void FilmixPlugin::on_ready() { on_interval(0); }
 void FilmixPlugin::on_interval(uint32_t now_ms) {
   const auto before = client_.state();
