@@ -1,5 +1,5 @@
 id: filmix
-version: 0.1.5
+version: 0.1.6
 api: "0.12"
 icon: movie-open
 topics: [media]
@@ -12,6 +12,7 @@ permissions:
   network: [filmix.gg, filmix.my]
   ha_commands: [get_states]
   home_assistant_actions:
+    - input_text.set_value
     - media_player.play_media
     - media_player.media_play_pause
     - media_player.media_stop
