@@ -35,7 +35,7 @@ static calendar_card::Measure filmix_keyboard_measure() {
 
 class FilmixTile final : public tessera::Tile {
  public:
-  explicit FilmixTile(const FilmixPlugin *plugin) : plugin_(plugin) {}
+  explicit FilmixTile(FilmixPlugin *plugin) : plugin_(plugin) {}
 
   void create(const tessera::TileContext &c) override {
     tile_ = c.tile;
@@ -57,7 +57,7 @@ class FilmixTile final : public tessera::Tile {
   }
 
  private:
-  const FilmixPlugin *plugin_;
+  FilmixPlugin *plugin_;
   int tile_ = -1;
 };
 
