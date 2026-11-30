@@ -97,7 +97,6 @@ class FilmixCard final : public tessera::Card {
       show_catalog();
     }
     result_count_ = count;
-    if (state == filmix::WebsiteClient::State::ERROR && login_) lv_obj_clear_state(login_, LV_STATE_DISABLED);
     const std::string message = !plugin_->client().error().empty() ? plugin_->client().error() :
         (plugin_->client().busy() ? plugin_->text("filmix.connecting") :
          plugin_->client().authorized() ? plugin_->text("filmix.catalog_hint") : plugin_->text("filmix.login_hint"));
@@ -122,32 +121,10 @@ class FilmixCard final : public tessera::Card {
   static ActionData *action_data(lv_event_t *e) {
     return static_cast<ActionData *>(lv_event_get_user_data(e));
   }
-  enum class ActiveField : uint8_t { NONE, USERNAME, PASSWORD, QUERY };
-  static void username_field_event(lv_event_t *e) {
-    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (self) self->open_keyboard(ActiveField::USERNAME);
-  }
-  static void password_field_event(lv_event_t *e) {
-    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (self) self->open_keyboard(ActiveField::PASSWORD);
-  }
+  enum class ActiveField : uint8_t { NONE, QUERY };
   static void query_field_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
     if (self) self->open_keyboard(ActiveField::QUERY);
-  }
-  static void login_event(lv_event_t *e) {
-    auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
-    if (!self) return;
-    std::string user = self->username_entry_.text;
-    std::string pass = self->password_entry_.text;
-    if (user.empty() || pass.empty()) return;
-    keyboard::reset(self->password_entry_);
-    self->update_field_labels();
-    const bool started = self->plugin_->client().login(std::move(user), std::move(pass));
-    if (self->login_) {
-      if (started) lv_obj_add_state(self->login_, LV_STATE_DISABLED);
-      else lv_obj_clear_state(self->login_, LV_STATE_DISABLED);
-    }
   }
   static void search_event(lv_event_t *e) {
     auto *self = static_cast<FilmixCard *>(lv_event_get_user_data(e));
@@ -239,33 +216,28 @@ class FilmixCard final : public tessera::Card {
   }
   void open_keyboard(ActiveField field) {
     active_field_ = field;
-    keyboard::Entry *entry = field == ActiveField::USERNAME ? &username_entry_ :
-                             field == ActiveField::PASSWORD ? &password_entry_ : &query_entry_;
+    keyboard::Entry *entry = &query_entry_;
     keyboard::Spec spec;
     spec.layout = &keyboard::qwerty();
-    spec.hint = field == ActiveField::USERNAME ? plugin_->text("filmix.username") :
-                field == ActiveField::PASSWORD ? plugin_->text("filmix.password") : plugin_->text("filmix.query");
-    spec.send_word = field == ActiveField::QUERY ? plugin_->text("filmix.search") : plugin_->text("filmix.done");
-    spec.mask = field == ActiveField::PASSWORD;
+    spec.hint = plugin_->text("filmix.query");
+    spec.send_word = plugin_->text("filmix.search");
+    spec.mask = false;
     spec.most = 256;
     keyboard_.show(parent_, filmix_keyboard_measure(), filmix_keyboard_faces(), width_, height_, ui::px(82), *entry, spec);
   }
   void update_field_labels() {
-    if (username_label_) ui::set_text(username_label_, username_entry_.text.empty() ? plugin_->text("filmix.username") : username_entry_.text);
-    if (password_label_) ui::set_text(password_label_, password_entry_.text.empty() ? plugin_->text("filmix.password") : std::string(password_entry_.text.size(), '*'));
     if (query_label_) ui::set_text(query_label_, query_entry_.text.empty() ? plugin_->text("filmix.query") : query_entry_.text);
   }
   void clear_list() {
     keyboard_.hide(); active_field_ = ActiveField::NONE;
     lv_obj_clean(list_); actions_.clear();
-    username_label_ = password_label_ = login_ = query_label_ = nullptr;
+    query_label_ = nullptr;
   }
   void show_login() {
     clear_list(); selected_player_.clear();
-    field_button(plugin_->text("filmix.username"), username_field_event, &username_label_);
-    field_button(plugin_->text("filmix.password"), password_field_event, &password_label_);
-    login_ = plain_button(plugin_->text("filmix.sign_in"), login_event);
-    update_field_labels();
+    auto *note = ui::text(list_, Font::BODY, theme::MUTED);
+    lv_obj_set_width(note, width_);
+    ui::set_text(note, plugin_->text("filmix.login_hint"));
   }
   void show_catalog() {
     clear_list(); selected_player_.clear();
@@ -312,8 +284,8 @@ class FilmixCard final : public tessera::Card {
     }
   }
   FilmixPlugin *plugin_;
-  lv_obj_t *parent_{}, *title_{}, *status_{}, *list_{}, *username_label_{}, *password_label_{}, *login_{}, *query_label_{};
-  keyboard::Entry username_entry_, password_entry_, query_entry_;
+  lv_obj_t *parent_{}, *title_{}, *status_{}, *list_{}, *query_label_{};
+  keyboard::Entry query_entry_;
   keyboard::lvgl::Sheet keyboard_;
   ActiveField active_field_ = ActiveField::NONE;
   int width_ = 0, height_ = 0;
@@ -360,6 +332,9 @@ void FilmixPlugin::on_message(JsonObjectConst message) {
   }
   std::sort(players_.begin(), players_.end());
   tessera::refresh();
+}
+bool FilmixPlugin::login_from_settings(const std::string &username, const std::string &password) {
+  return client_.login(username, password);
 }
 bool FilmixPlugin::play(const std::string &entity, const std::string &url) {
   if (url.empty()) return false;
