@@ -6,7 +6,12 @@
     "filmix.title": "Filmix",
     "filmix.connecting": "Connecting to Filmix…",
     "filmix.catalog_hint": "Choose a title or enter a search",
-    "filmix.login_hint": "Set up your account in Tessera plugin settings.",
+    "filmix.login_hint": "Enter your Filmix account username and password.",
+    "filmix.username": "Filmix username",
+    "filmix.password": "Filmix password",
+    "filmix.login": "Sign in",
+    "filmix.done": "Done",
+    "filmix.login_required": "Enter your Filmix username and password.",
     "filmix.command_sent": "Command sent to player",
     "filmix.play_failed": "Could not start playback",
     "filmix.query": "Film or series title",
@@ -24,11 +29,5 @@
     "summary": "Browse and play Filmix titles on the panel.",
     "card_main": "Open Filmix",
     "tile_open": "Filmix",
-    "setting_filmix_username": "Filmix username",
-    "setting_filmix_username_hint": "Your Filmix account login.",
-    "setting_filmix_password": "Filmix password",
-    "setting_filmix_password_hint": "Hidden in the editor; Home Assistant administrators can still access the entity state.",
-    "setting_filmix_sign_in": "Save and sign in",
-    "setting_filmix_sign_in_hint": "Send the saved credentials to Filmix from the panel."
   }
 }
