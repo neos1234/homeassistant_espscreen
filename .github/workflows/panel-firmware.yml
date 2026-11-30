@@ -1,4 +1,4 @@
-# A quick, board-specific firmware build for the native Filmix work.
+# Board-specific compile check for native Filmix playback and its launcher tile.
 # Deliberately skips the repository-wide test suite; it still compiles the full JC4880P443 profile.
 # Build trigger: run the board compile independently of repository-wide checks.
 name: JC4880P443 firmware
