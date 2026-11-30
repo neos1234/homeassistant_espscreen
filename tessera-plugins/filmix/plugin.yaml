@@ -1,22 +1,60 @@
 filmix:
   id: filmix_plugin_id
 
-# The Home Assistant input_text helpers are the durable source of credentials.
-# These mirrored text entities are exposed by the screen for Tessera's plugin settings.
-# No credential is stored in ESP32 NVS.
+# The Home Assistant input_text helpers are the durable credential store.
+# Template text entities are compatible with ESPHome 2026.9; they never restore
+# their values from ESP32 NVS. Changes are forwarded to Home Assistant.
 text:
-  - platform: homeassistant
+  - platform: template
     name: "Filmix username"
     id: filmix_username
-    entity_id: input_text.filmix_username
     mode: text
-    internal: false
-  - platform: homeassistant
+    min_length: 0
+    max_length: 128
+    optimistic: true
+    restore_value: false
+    set_action:
+      - homeassistant.service:
+          service: input_text.set_value
+          data:
+            entity_id: input_text.filmix_username
+            value: !lambda 'return x;'
+  - platform: template
     name: "Filmix password"
     id: filmix_password
-    entity_id: input_text.filmix_password
     mode: password
-    internal: false
+    min_length: 0
+    max_length: 255
+    optimistic: true
+    restore_value: false
+    set_action:
+      - homeassistant.service:
+          service: input_text.set_value
+          data:
+            entity_id: input_text.filmix_password
+            value: !lambda 'return x;'
+
+# Read the durable values back from Home Assistant after connection/restart.
+# Publishing into the template entities does not invoke their set_action.
+text_sensor:
+  - platform: homeassistant
+    id: filmix_username_from_ha
+    entity_id: input_text.filmix_username
+    internal: true
+    on_value:
+      then:
+        - text.template.publish:
+            id: filmix_username
+            state: !lambda 'return x;'
+  - platform: homeassistant
+    id: filmix_password_from_ha
+    entity_id: input_text.filmix_password
+    internal: true
+    on_value:
+      then:
+        - text.template.publish:
+            id: filmix_password
+            state: !lambda 'return x;'
 
 button:
   - platform: template
