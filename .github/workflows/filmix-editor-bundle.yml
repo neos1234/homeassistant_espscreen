@@ -6,6 +6,12 @@ on:
     paths:
       - "web/**"
       - ".github/workflows/filmix-editor-bundle.yml"
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened]
+    paths:
+      - "web/**"
+      - ".github/workflows/filmix-editor-bundle.yml"
 
 permissions:
   contents: write
@@ -18,10 +24,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # On a PR, build the exact merge tree CI checks. The dev branch is already
+      # an ancestor of this feature branch; reset the commit parent to the PR
+      # head before publishing only the generated static bundle.
       - uses: actions/checkout@v4
         with:
-          ref: feature/panel-native-filmix
-          fetch-depth: 1
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,9 +41,14 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
       - name: Commit generated bundle
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$PR_HEAD_SHA" ]; then
+            git reset "$PR_HEAD_SHA"
+          fi
           git add screen_manager/app/static
           if git diff --cached --quiet; then
             echo "Generated editor bundle is already current."
