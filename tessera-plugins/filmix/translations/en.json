@@ -12,6 +12,7 @@
     "filmix.username": "Filmix username",
     "filmix.password": "Filmix password",
     "filmix.sign_in": "Sign in",
+    "filmix.done": "Done",
     "filmix.query": "Film or series title",
     "filmix.search": "Search",
     "filmix.films": "Films",
@@ -19,11 +20,13 @@
     "filmix.no_players": "Home Assistant returned no media_player entities",
     "filmix.pause": "Pause / resume",
     "filmix.stop": "Stop",
-    "filmix.settings_open": "Open Filmix"
+    "filmix.settings_open": "Open Filmix",
+    "filmix.open_hint": "Tap to browse films and series"
   },
   "app": {
     "name": "Filmix",
     "summary": "Browse and play Filmix titles on the panel.",
-    "card_main": "Open Filmix"
+    "card_main": "Open Filmix",
+    "tile_open": "Filmix"
   }
 }
