@@ -25,6 +25,10 @@
     "filmix.open_hint": "Нажмите, чтобы открыть фильмы и сериалы"
   },
   "app": {
+    "tile_credentials": "Учётные данные Filmix",
+    "tile_username": "Логин Filmix",
+    "tile_password": "Пароль Filmix",
+    "tile_password_hint": "Пароль скрыт при вводе",
     "name": "Filmix",
     "summary": "Фильмы и сериалы Filmix прямо на панели.",
     "card_main": "Открыть Filmix",
