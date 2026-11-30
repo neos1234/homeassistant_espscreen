@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.9
+## 0.1.10
 
 - Configure Filmix credentials in the Filmix tile options in Screen Manager.
 - Start Filmix sign-in automatically when the tile is opened.
