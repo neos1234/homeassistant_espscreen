@@ -1,5 +1,5 @@
 id: filmix
-version: 0.1.9
+version: 0.1.10
 api: "0.12"
 icon: movie-open
 topics: [media]
