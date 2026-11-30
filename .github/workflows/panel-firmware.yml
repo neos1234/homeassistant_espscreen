@@ -2,6 +2,7 @@
 # Deliberately skips the repository-wide test suite; it still compiles the full JC4880P443 profile.
 # Build trigger: run the board compile independently of repository-wide checks.
 # A manual push to this workflow also revalidates the current Filmix branch head.
+# Rebuild the JC4880P443 image after the Screen Manager bundle workflow update.
 name: JC4880P443 firmware
 
 on:
