@@ -1,5 +1,5 @@
 id: filmix
-version: 0.1.3
+version: 0.1.4
 api: "0.12"
 icon: movie-open
 topics: [media]
@@ -21,6 +21,10 @@ tiles:
     icon: movie-open
     sizes: { min: 1x1, max: 2x2 }
     memory: 900
+settings:
+  - { key: filmix_username, label: setting_filmix_username, hint: setting_filmix_username_hint }
+  - { key: filmix_password, label: setting_filmix_password, hint: setting_filmix_password_hint }
+  - { key: filmix_sign_in, label: setting_filmix_sign_in, hint: setting_filmix_sign_in_hint }
 cards:
   - id: main
     name: card_main
