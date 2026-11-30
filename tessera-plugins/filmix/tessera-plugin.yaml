@@ -1,10 +1,10 @@
 id: filmix
-version: 0.1.0
-api: "0.29"
+version: 0.1.3
+api: "0.12"
 icon: movie-open
 topics: [media]
 attributes: [cloud]
-privacy: https://github.com/neos1234/homeassistant_espscreen/blob/feature/panel-native-filmix/tessera-plugins/filmix/README.md#privacy
+privacy: https://github.com/neos1234/Tessera-Cinema#security-and-privacy
 maintainer: neos1234
 license: MIT
 stage: beta
@@ -15,6 +15,12 @@ permissions:
     - media_player.play_media
     - media_player.media_play_pause
     - media_player.media_stop
+tiles:
+  - id: open
+    name: tile_open
+    icon: movie-open
+    sizes: { min: 1x1, max: 2x2 }
+    memory: 900
 cards:
   - id: main
     name: card_main
