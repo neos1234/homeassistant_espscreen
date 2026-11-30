@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6
+
+- Replace the ESPHome 2026.10-only Home Assistant text platform with template text entities compatible with ESPHome 2026.9.
+- Forward edits from Tessera plugin settings to Home Assistant input_text helpers and restore their values from Home Assistant after connection.
+- Explicitly disable ESP32 NVS restoration for both credential fields.
+
 ## 0.1.5
 
 - Use Home Assistant `input_text` helpers as the durable credential store.
