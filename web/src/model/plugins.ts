@@ -25,7 +25,7 @@ export type PluginTileOption = {
   default?: PluginValue; choices?: { value: string; label: Texts }[]; options_from?: string;
   min?: number; max?: number; step?: number; unit?: string; multiple?: number; search?: boolean;
   domains?: string[]; attributes?: string[]; device_class?: string[]; matches?: string[];
-  group?: Texts; optional?: boolean; placeholder_from?: { option: string; values: Record<string, number> };
+  group?: Texts; secret?: boolean; optional?: boolean; placeholder_from?: { option: string; values: Record<string, number> };
 };
 export type PluginTile = {
   // `min` and `max` are null on a tile that only takes the whole page (plugin API 0.25, `sizes: { full: true }`).
