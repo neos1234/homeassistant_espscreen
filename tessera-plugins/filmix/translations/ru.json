@@ -6,7 +6,12 @@
     "filmix.title": "Filmix",
     "filmix.connecting": "Подключаемся к Filmix…",
     "filmix.catalog_hint": "Выберите фильм или введите запрос",
-    "filmix.login_hint": "Настройте аккаунт в настройках плагина Tessera.",
+    "filmix.login_hint": "Введите логин и пароль от аккаунта Filmix.",
+    "filmix.username": "Логин Filmix",
+    "filmix.password": "Пароль Filmix",
+    "filmix.login": "Войти",
+    "filmix.done": "Готово",
+    "filmix.login_required": "Введите логин и пароль Filmix.",
     "filmix.command_sent": "Команда отправлена проигрывателю",
     "filmix.play_failed": "Не удалось запустить воспроизведение",
     "filmix.query": "Название фильма или сериала",
@@ -24,11 +29,5 @@
     "summary": "Фильмы и сериалы Filmix прямо на панели.",
     "card_main": "Открыть Filmix",
     "tile_open": "Filmix",
-    "setting_filmix_username": "Логин Filmix",
-    "setting_filmix_username_hint": "Логин вашей учётной записи Filmix.",
-    "setting_filmix_password": "Пароль Filmix",
-    "setting_filmix_password_hint": "Скрыт при вводе; администраторы Home Assistant всё ещё могут прочитать состояние сущности.",
-    "setting_filmix_sign_in": "Сохранить и войти",
-    "setting_filmix_sign_in_hint": "Передать сохранённые данные для входа в Filmix с панели."
   }
 }
